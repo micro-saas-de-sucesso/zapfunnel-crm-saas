@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase"
-import { sessaoDe } from "@/lib/motor"
+import { sessaoDe, soltarNumero } from "@/lib/motor"
 import { andamentoDe } from "@/lib/wa-sync"
 import { meuPerfil } from "@/lib/aparelho"
 import { urlDoWebhook } from "@/lib/wa-webhook"
 import { getUserFromRequest, getAccessForUser } from "@/lib/saas"
-import { envEvolution, createInstance, connectionState, deleteInstance, reiniciarInstancia, type EvoCreds } from "@/lib/evolution"
+import { envEvolution, createInstance, connectionState, reiniciarInstancia, type EvoCreds } from "@/lib/evolution"
 
 export const dynamic = "force-dynamic"
 
@@ -55,8 +55,7 @@ export async function POST(req: Request) {
   const { data: existing } = await db.from("wa_connections").select("id,status,session").eq("user_id", user.id)
   const religar = (existing || []).find((c) => c.id === body?.id && c.status !== "connected")
   for (const c of (existing || []).filter((c) => c.status === "pending" || c.id === religar?.id)) {
-    const s = sessaoDe(c)
-    if (s) await deleteInstance(s.creds, s.instance)
+    await soltarNumero(c)
     if (c.id !== religar?.id) await db.from("wa_connections").delete().eq("id", c.id).eq("user_id", user.id)
   }
   const active = (existing || []).filter((c) => c.status === "connected")
@@ -109,8 +108,7 @@ export async function DELETE(req: Request) {
   const db = createAdminClient()
   const { data: conn } = await db.from("wa_connections").select("id,session").eq("id", id).eq("user_id", user.id).maybeSingle()
   if (!conn) return NextResponse.json({ error: "Conexão não encontrada." }, { status: 404 })
-  const s = sessaoDe(conn)
-  if (s) await deleteInstance(s.creds, s.instance)
+  await soltarNumero(conn)
   const { error } = q.get("manter")
     ? await db.from("wa_connections").update({ status: "disconnected", session: { aparelho: conn.session?.aparelho }, updated_at: new Date().toISOString() }).eq("id", id)
     : await db.from("wa_connections").delete().eq("id", id).eq("user_id", user.id)

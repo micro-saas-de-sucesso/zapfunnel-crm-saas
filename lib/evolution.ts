@@ -61,6 +61,32 @@ export async function deleteInstance(creds: EvoCreds, instancia: string) {
   await chamar(creds, "DELETE", "instance/delete", instancia)
 }
 
+/** Para de avisar o ZapFunnel, sem encerrar a sessão. Usado nas instâncias que nasceram fora daqui. */
+export const desligarAviso = async (creds: EvoCreds, instancia: string, url: string) =>
+  (await chamar(creds, "POST", "webhook/set", instancia, { webhook: { enabled: false, url, byEvents: false, base64: false, events: EVENTOS } })).ok
+
+// ── Servidor inteiro (só para o administrador) ───────────────────────────────
+export type Instancia = { nome: string; estado: string; fone: string; perfil: string; foto: string; mensagens: number; contatos: number; conversas: number; criada: string | null; caiu: string | null }
+/** Versão e tempo de resposta. Nulo quando o servidor não respondeu. */
+export async function servidorEvo(creds: EvoCreds): Promise<{ versao: string; ms: number } | null> {
+  const t = Date.now(), r = await chamar(creds, "GET", "", "", undefined, 8000)
+  return r.ok ? { versao: String(r.d?.version || ""), ms: Date.now() - t } : null
+}
+/** Todas as instâncias, inclusive as criadas no Manager. A chave de cada uma nunca sai daqui. */
+export async function listarInstancias(creds: EvoCreds): Promise<Instancia[] | null> {
+  const r = await chamar(creds, "GET", "instance/fetchInstances", "", undefined, 20000)
+  if (!r.ok || !Array.isArray(r.d)) return null
+  return r.d.map((x: any) => ({
+    nome: String(x?.name || ""), estado: String(x?.connectionStatus || "close"), fone: String(x?.ownerJid || "").split("@")[0].split(":")[0], perfil: String(x?.profileName || ""), foto: String(x?.profilePicUrl || ""),
+    mensagens: Number(x?._count?.Message) || 0, contatos: Number(x?._count?.Contact) || 0, conversas: Number(x?._count?.Chat) || 0, criada: x?.createdAt || null, caiu: x?.disconnectionAt || null,
+  })).filter((x: Instancia) => x.nome)
+}
+/** Endereço que recebe os avisos. "" quando não há nenhum ligado; nulo quando não deu para saber. */
+export async function avisoDe(creds: EvoCreds, instancia: string): Promise<string | null> {
+  const r = await chamar(creds, "GET", "webhook/find", instancia)
+  return r.ok ? (r.d?.enabled ? String(r.d.url || "") : "") : r.status === 404 ? "" : null
+}
+
 export type Aparelho = { phone: string | null; nome: string; foto: string; mensagens: number }
 export async function aparelhoDe(creds: EvoCreds, instancia: string): Promise<Aparelho | null> {
   const r = await chamar(creds, "GET", `instance/fetchInstances?instanceName=${encodeURIComponent(instancia)}`, "")

@@ -273,6 +273,7 @@ Prefixo `/api`, JSON, `Authorization: Bearer <token do Supabase>`. Erros vêm em
 | Grupo | Rotas |
 |---|---|
 | Conversas | `/conversations`, `/whatsapp/send`, `/whatsapp/message`, `/whatsapp/novo`, `/whatsapp/encaminhar`, `/whatsapp/midia`, `/whatsapp/typing`, `/whatsapp/status` |
+| Servidor da Evolution (admin) | `/admin/evolution`: instâncias, trazer do Manager, religar avisos, reiniciar e devolver |
 | Aparelho | `/whatsapp/connection`, `/whatsapp/qr-status`, `/whatsapp/aparelho`, `/whatsapp/sync-history`, `/whatsapp/fotos` |
 | Contatos e grupos | `/contacts`, `/whatsapp/contato`, `/whatsapp/grupo` |
 | Vendas | `/leads`, `/broadcast`, `/dashboard`, `/relatorios` |
@@ -413,6 +414,7 @@ Edge a janela de instalação abre na hora; no Safari a tela mostra o caminho. P
 |---|---|
 | Número aparece desconectado | O celular ficou muito tempo sem internet ou removeu o aparelho. **Reconectar** em Conectar WhatsApp |
 | Grupo ou conversa antiga não aparece | **Trazer conversas** em Conectar WhatsApp. Só vem conversa que tem mensagem no servidor; grupo sem nenhuma aparece quando alguém escrever |
+| Instância criada no Manager não aparece nas conversas | Em **Servidor do WhatsApp** (`/admin/evolution`), use Trazer. A Evolution avisa um endereço por vez: o sistema que recebia antes para de receber |
 | Arquivadas do celular não aparecem | Falta o [complemento da Evolution](servidor/evolution/README.md). Arquivar por aqui funciona nos dois lados |
 | Mensagem antiga com uma marca só | Veio do aparelho sem recibo; o mesmo complemento resolve |
 | Nunca fica azul | A pessoa desligou a confirmação de leitura |

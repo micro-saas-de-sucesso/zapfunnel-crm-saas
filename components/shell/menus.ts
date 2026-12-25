@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, CreditCard, Globe, ImageIcon, KanbanSquare, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Plug, QrCode, ScrollText, Search, Settings, Tag, UserRound, Users, Wallet, Workflow, Zap } from "lucide-react"
+import { BarChart3, Boxes, CreditCard, Globe, ImageIcon, KanbanSquare, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Plug, QrCode, ScrollText, Search, Server, Settings, Tag, UserRound, Users, Wallet, Workflow, Zap } from "lucide-react"
 import type { FeatureKey } from "@/hooks/use-plan"
 
 export type Item = { href: string; label: string; curto?: string; icon: typeof LayoutDashboard; feature?: FeatureKey; palavras?: string }
@@ -35,6 +35,7 @@ export const ADMIN: Grupo[] = [
   ] },
   { nome: "Sistema", itens: [
     { href: "/admin/monitoramento", label: "Visitas e serviços", icon: Globe, palavras: "no ar status visitantes" },
+    { href: "/admin/evolution", label: "Servidor do WhatsApp", curto: "Servidor", icon: Server, palavras: "evolution instância manager vps" },
     { href: "/admin/logs", label: "Registros", icon: ScrollText, palavras: "auditoria logs" },
     { href: "/admin/seo", label: "SEO", icon: Search, palavras: "google título descrição" },
     { href: "/admin/marca", label: "Marca", icon: ImageIcon, palavras: "logo" },

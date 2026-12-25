@@ -1,9 +1,10 @@
 // Motor do ZapFunnel: executa fluxos, automações, campanhas agendadas e webhooks.
 // Entradas: mensagem recebida (webhook da Evolution), mudança de etapa no funil e o relógio (/api/cron).
 import { createHmac } from "crypto"
-import { evoSendMedia, evoSendText, midiaDoEndereco, type Midia, type Opcoes } from "@/lib/evolution"
+import { deleteInstance, desligarAviso, evoSendMedia, evoSendText, midiaDoEndereco, type Midia, type Opcoes } from "@/lib/evolution"
 import { canalDe, destino, ehGrupo, juntar, semNome, textoLimpo, type Extra } from "@/lib/wa-contatos"
 import { responder } from "@/lib/ia"
+import { urlDoWebhook } from "@/lib/wa-webhook"
 import { paraGrafo, venceu, type NoA } from "@/lib/automacao/tipos"
 import { enderecoPublico, postarJson } from "@/lib/rede"
 import type { Webhook } from "@/lib/integrations"
@@ -49,6 +50,14 @@ export function sessaoDe(conn: any): Sessao | null {
   const url = (s.mode === "managed" ? process.env.EVOLUTION_API_URL : "") || s.url
   const key = (s.mode === "managed" ? process.env.EVOLUTION_API_KEY : "") || s.key
   return url && key ? { creds: { url: String(url).replace(/\/+$/, ""), key }, instance: s.instance } : null
+}
+
+/** Encerra o número. A instância adotada do Manager continua viva: só deixa de avisar o ZapFunnel. */
+export async function soltarNumero(conn: any): Promise<void> {
+  const s = sessaoDe(conn)
+  if (!s) return
+  if (conn.session?.adotada) await desligarAviso(s.creds, s.instance, urlDoWebhook(s.instance))
+  else await deleteInstance(s.creds, s.instance)
 }
 
 export async function sessaoAtiva(db: Db, userId: string, connId?: string | null): Promise<Sessao | null> {

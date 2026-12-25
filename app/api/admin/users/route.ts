@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase"
 import { isAdminEmail, requireAdmin, logAudit } from "@/lib/saas"
-import { sessaoDe } from "@/lib/motor"
-import { deleteInstance } from "@/lib/evolution"
+import { soltarNumero } from "@/lib/motor"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -71,7 +70,7 @@ export async function DELETE(req: Request) {
   if (assinatura?.stripe_subscription_id && ["active", "trialing", "past_due"].includes(assinatura.status)) return NextResponse.json({ error: "Esta conta tem assinatura ativa na Stripe. Cancele a assinatura antes de apagar." }, { status: 409 })
   // encerra os números ligados: sem dona, eles ficariam rodando no servidor
   const { data: numeros } = await db.from("wa_connections").select("session").eq("user_id", id)
-  for (const n of numeros || []) { const s = sessaoDe(n); if (s) await deleteInstance(s.creds, s.instance) }
+  for (const n of numeros || []) await soltarNumero(n)
   // apaga dados do usuário (FKs on delete cascade cuidam do resto ao remover do auth)
   await db.from("app_subscriptions").delete().eq("user_id", id)
   await db.from("profiles").delete().eq("id", id)
