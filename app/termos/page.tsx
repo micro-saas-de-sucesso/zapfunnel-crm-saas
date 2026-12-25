@@ -1,6 +1,4 @@
-import type { Metadata } from "next"
-import { PaginaLegal } from "@/components/site/legal"
-import { TERMOS } from "@/lib/legal"
+import { permanentRedirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: "Termos de Uso", description: "Regras de uso do ZapFunnel: conta, WhatsApp, planos, reembolso, dados e encerramento.", alternates: { canonical: "/termos" } }
-export default function Pagina() { return <PaginaLegal titulo="Termos de Uso" partes={TERMOS} aqui="/termos" /> }
+/** Endereço antigo: o documento mudou para /legal. */
+export default function Pagina() { permanentRedirect('/legal/termos'); }

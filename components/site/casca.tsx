@@ -9,6 +9,7 @@ import { ArrowUp, ChevronDown, Menu, X } from "lucide-react"
 import { abrirChat } from "@/app/ChatwootLoader"
 import { Logo } from "@/components/brand/logo"
 import { useAuth } from "@/contexts/auth-context"
+import { LEGAL_LINKS } from "@/lib/legal-links"
 import { MENU } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
@@ -67,7 +68,7 @@ export function Casca({ children }: { children: React.ReactNode }) {
           <div className="colunas">
             <div><span className="s-marca"><Logo size="lg" /></span><p className="mt-5 max-w-[460px]">Conversas, contatos, funil, campanhas e relatórios do WhatsApp numa tela só, para quem vende pelo celular.</p></div>
             <nav aria-label="Páginas"><h2>Páginas</h2><ul><li><Link href="/">Início</Link></li>{MENU.map((m) => <li key={m.nome}><Link href={m.href}>{m.nome}</Link></li>)}</ul></nav>
-            <nav aria-label="Documentos"><h2>Documentos</h2><ul><li><Link href="/termos">Termos de uso</Link></li><li><Link href="/privacidade">Privacidade</Link></li><li><Link href="/cookies">Cookies</Link></li><li><Link href="/recursos#seguranca">Segurança e dados</Link></li></ul></nav>
+            <nav aria-label="Documentos"><h2>Documentos</h2><ul>{LEGAL_LINKS.map(([h, n]) => <li key={h}><Link href={h}>{n}</Link></li>)}</ul></nav>
             <div><h2>Atendimento</h2><ul><li><button type="button" onClick={() => abrirChat()}>Conversar pelo chat</button></li><li><Link href="/contato">Escrever para a equipe</Link></li><li><Link href={entrar.href}>{entrar.nome}</Link></li></ul></div>
           </div>
           <div className="fim"><p>O ZapFunnel não é da Meta nem tem ligação com ela. WhatsApp e Instagram são marcas da Meta.</p><p>© {new Date().getFullYear()} ZapFunnel</p></div>

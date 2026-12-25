@@ -1,51 +1,502 @@
-// Termos, privacidade e cookies. Cada frase descreve o que o sistema faz hoje:
-// mudou o sistema (fornecedor novo, prazo, medição de visitas), mude aqui e a data.
-export type Parte = { id: string; titulo: string; p?: string[]; itens?: string[]; tabela?: { cabeca: string[]; linhas: string[][] }; depois?: string[] }
-export const DATA_LEGAL = "Última atualização: 23 de dezembro de 2026."
+export type Secao = { h: string; p?: string[]; l?: string[] };
+export type DocLegal = { slug: string; titulo: string; resumo: string; secoes: Secao[] };
 
-export const TERMOS: Parte[] = [
-  { id: "servico", titulo: "O que é o ZapFunnel", p: ["O ZapFunnel reúne conversas de WhatsApp, Telegram e Instagram, um funil de vendas, contatos, campanhas, automações e relatórios num painel na internet. Estes termos valem para quem visita o site e para quem usa o painel. Ao usar a conta, você concorda com eles."] },
-  { id: "conta", titulo: "Sua conta", itens: ["A conta é criada por convite. Não há cadastro aberto.", "Você precisa ter 18 anos e, se usa em nome de uma empresa, poder responder por ela.", "Os dados informados precisam ser verdadeiros e atuais.", "A senha é pessoal. O que acontece com ela é responsabilidade de quem a guarda. Se desconfiar de uso indevido, troque a senha e avise a equipe."] },
-  { id: "whatsapp", titulo: "A ligação com o WhatsApp", p: ["O ZapFunnel se liga ao seu número como um aparelho conectado, do mesmo jeito que o WhatsApp Web. Não é a API oficial da Meta, e o ZapFunnel não tem vínculo com o WhatsApp, o Telegram, o Instagram nem a Meta."], itens: ["O WhatsApp pode limitar ou bloquear números que enviam mensagens em massa ou recebem muitas denúncias. Essa decisão é dele, e o ZapFunnel não consegue reverter.", "Mudanças feitas por essas empresas podem parar um recurso por um tempo, ou de vez.", "Você pode desconectar o número quando quiser, no painel ou no próprio celular."] },
-  { id: "uso", titulo: "O que não pode", p: ["Você decide para quem escreve e o que escreve. Não use o ZapFunnel para:"], itens: ["enviar mensagem a quem não pediu ou não tem relação com o seu negócio, ou a quem pediu para parar;", "golpe, cobrança falsa, assédio, discriminação, conteúdo ilegal ou venda proibida;", "guardar dados de saúde, de crianças ou outros dados sensíveis sem amparo na lei;", "tentar entrar em contas alheias, contornar limites do plano, copiar ou revender o sistema sem autorização."], depois: ["Quando isso acontecer, a conta pode ser suspensa. Salvo risco imediato ou ordem legal, você é avisado antes e pode baixar os seus dados."] },
-  { id: "planos", titulo: "Planos, pagamento e reembolso", itens: ["Os preços e os limites de cada plano estão na página Preços. O plano Inicial é grátis.", "Os planos pagos são cobrados no cartão, pela Stripe, e renovam sozinhos a cada mês ou ano até você cancelar.", "O cancelamento é feito no painel, em Gerenciar plano. Você continua com o plano até o fim do período já pago.", "Se pedir em até 7 dias depois da contratação, o valor é devolvido inteiro. Esse é também o prazo de arrependimento do Código de Defesa do Consumidor para compras pela internet.", "Se um pagamento falhar, a Stripe tenta de novo. Sem pagamento, a conta volta aos limites do plano Inicial, e os dados continuam lá.", "Reajustes são avisados com 30 dias de antecedência e só valem na renovação seguinte."] },
-  { id: "dados", titulo: "De quem são os dados", p: ["Contatos, conversas, etiquetas e textos que você põe no ZapFunnel são seus. Você nos autoriza a guardar e processar esse conteúdo só para o serviço funcionar. Dá para baixar tudo em Configurações, e a lista de contatos sai em planilha."], depois: ["Perante a LGPD, você é o controlador dos dados dos seus clientes, e o ZapFunnel é o operador, que trata esses dados seguindo o que você faz no painel. Avisar os seus clientes e ter base legal para falar com eles é obrigação sua. A Política de Privacidade explica o resto."] },
-  { id: "ia", titulo: "Respostas com inteligência artificial", p: ["A IA escreve a partir das últimas mensagens da conversa e das instruções que você cadastrou. Ela pode errar. Revise as instruções e acompanhe as respostas automáticas, porque a mensagem sai em nome da sua empresa."] },
-  { id: "disponibilidade", titulo: "Funcionamento e responsabilidade", itens: ["Trabalhamos para manter o sistema no ar, mas ele depende de internet, hospedagem e dos aplicativos de mensagem. Não prometemos funcionamento sem falhas.", "Mantenha uma cópia do que for essencial para o seu negócio.", "Não respondemos por bloqueio de número, queda de serviços de terceiros ou pelo conteúdo que você envia.", "Nada aqui tira direitos que a lei garante ao consumidor, nem a nossa responsabilidade por dano que tenhamos causado."] },
-  { id: "fim", titulo: "Encerramento e mudanças", itens: ["Você pode encerrar a conta a qualquer momento, pelo chat. Cancele antes a assinatura, se houver. Os dados são apagados como explica a Política de Privacidade.", "Se o serviço for encerrado, avisamos com 30 dias para você baixar os seus dados, e o que foi pago e não usado é devolvido.", "Quando estes termos mudarem de forma importante, avisamos no painel antes de a mudança valer."] },
-  { id: "lei", titulo: "Lei e contato", p: ["Valem as leis do Brasil. O consumidor pode usar o foro da cidade onde mora. Antes disso, fale com a gente pela página Contato ou pelo chat: a maioria dos problemas se resolve ali."] },
-]
+/** Mudou o texto? Atualize as duas datas. */
+export const LEGAL_DATA = '25 de dezembro de 2026';
+export const LEGAL_ISO = '2026-12-25';
+/** Endereço medido pelo Portal de Sistemas para o quadro do SLA. */
+export const LEGAL_URL = 'https://whats.sysresearch.com.br';
 
-export const PRIVACIDADE: Parte[] = [
-  { id: "resumo", titulo: "Em poucas linhas", itens: ["Guardamos o necessário para o painel funcionar.", "Não vendemos dados, não fazemos anúncios com eles e não lemos conversas para outros fins.", "Os dados dos seus clientes são seus. Nós só os tratamos para prestar o serviço.", "Você pode baixar tudo em Configurações e pedir a exclusão da conta."] },
-  { id: "papeis", titulo: "Quem responde pelos dados", p: ["Pelos dados da sua conta (nome, e-mail, plano), o responsável é o ZapFunnel, que a lei chama de controlador.", "Pelos dados das pessoas que conversam com a sua empresa, o controlador é a sua empresa. O ZapFunnel é o operador: guarda e processa conforme o uso que você faz do painel."], depois: ["Você conversou com uma empresa que usa o ZapFunnel e quer ver ou apagar os seus dados? Peça a ela. Se escrever para nós, encaminhamos o pedido."] },
-  { id: "quais", titulo: "Que dados tratamos e para quê", tabela: { cabeca: ["Dados", "Para quê", "Base na LGPD"], linhas: [
-    ["Conta: nome, e-mail, telefone, empresa, foto e senha (guardada só em código que não volta ao original)", "Entrar no painel e identificar você", "Contrato"],
-    ["Conversas: mensagens, fotos, áudios, vídeos, arquivos, grupos, reações e horários", "Mostrar e responder as conversas, montar relatórios", "Contrato com você; a base perante o cliente final é definida pela sua empresa"],
-    ["Contatos: nome, número, foto, etiquetas, anotações e valor da venda", "Ficha do contato, funil e campanhas", "A mesma das conversas"],
-    ["Ligações: sessão do WhatsApp e chaves de Telegram, Instagram e outras ferramentas", "Manter os canais ligados. As chaves das ferramentas ficam cifradas", "Contrato"],
-    ["Pagamento: plano, situação da assinatura e código do cliente na Stripe", "Cobrar e liberar o plano. O número do cartão fica só na Stripe", "Contrato e obrigação legal"],
-    ["Segurança: endereço IP, tentativas de entrada e registro de ações da administração", "Evitar robôs, abuso e invasão", "Legítimo interesse"],
-    ["Chat e formulários do site: nome, e-mail e o que você escrever", "Responder você", "Pedido seu, antes do contrato"],
-  ] } },
-  { id: "com-quem", titulo: "Com quem os dados passam", p: ["Usamos empresas que prestam uma parte do serviço. Cada uma recebe só o que precisa:"], tabela: { cabeca: ["Empresa", "O que faz"], linhas: [
-    ["Vercel", "Hospeda o site e o painel"], ["Supabase", "Guarda o banco de dados e faz a entrada na conta"], ["Contabo", "Servidor onde ficam a ligação com o WhatsApp e o chat de atendimento do site"],
-    ["Stripe", "Cobra as assinaturas"], ["Cloudflare", "Confere se quem entra é uma pessoa"], ["NVIDIA", "Escreve as respostas com IA. Recebe até as 12 últimas mensagens da conversa, só quando esse recurso é usado"],
-    ["Google", "Entrada com conta Google, se você escolher"], ["WhatsApp, Telegram e Instagram", "Levam e trazem as mensagens dos canais que você liga"], ["Ferramentas que você ligar", "Trello, Notion, Slack e outras recebem o que você configurar nas automações"],
-  ] }, depois: ["Parte dessas empresas fica fora do Brasil, principalmente nos Estados Unidos. A transferência é feita para cumprir o contrato com você e com as proteções que elas oferecem. Também entregamos dados quando uma ordem legal obriga."] },
-  { id: "prazo", titulo: "Por quanto tempo guardamos", itens: ["Conversas, contatos e funil: enquanto a conta existir, ou até você apagar. Excluir um contato apaga as conversas dele no ZapFunnel; no celular nada muda.", "Histórico de execução das automações: 45 dias.", "Conta encerrada: o número é desligado do servidor e os dados são apagados do banco. Restos em cópias de segurança somem quando essas cópias vencem.", "Registros de pagamento: pelo prazo que a lei fiscal exige.", "Mensagens do chat do site: até o assunto ser resolvido, ou até você pedir a exclusão."] },
-  { id: "seguranca", titulo: "Como protegemos", itens: ["A conexão é sempre criptografada (HTTPS).", "Cada conta só enxerga os próprios dados, e essa separação é conferida no servidor a cada pedido.", "Chaves de ferramentas são cifradas antes de ir para o banco e não voltam para a tela.", "Há limite de tentativas, verificação contra robôs e código extra para a administração."], depois: ["Nenhum sistema é infalível. Se houver um incidente com risco para você, avisamos você e a Autoridade Nacional de Proteção de Dados (ANPD), dizendo o que aconteceu e o que fazer."] },
-  { id: "direitos", titulo: "Seus direitos", p: ["A LGPD garante que você possa:"], itens: ["saber se tratamos os seus dados e receber uma cópia deles;", "corrigir o que estiver errado, direto no Perfil;", "levar os dados para outro serviço, com o arquivo de Configurações;", "pedir a exclusão, o bloqueio ou a informação de com quem os dados foram compartilhados;", "retirar um consentimento e se opor a um uso."], depois: ["Peça pela página Contato ou pelo chat. Podemos confirmar a sua identidade antes de atender. Respondemos em até 15 dias. Se a resposta não resolver, você pode reclamar à ANPD."] },
-  { id: "menores", titulo: "Crianças e adolescentes", p: ["O painel é uma ferramenta de trabalho para maiores de 18 anos. Se encontrarmos uma conta de menor, ela é encerrada."] },
-  { id: "mudancas", titulo: "Mudanças neste texto", p: ["Quando algo importante mudar, avisamos no painel e trocamos a data no alto da página."] },
-]
+/** Os textos descrevem o que o código faz hoje. Mudou cookie, login ou fornecedor, mude aqui também. */
+export const LEGAL: DocLegal[] = [
+  {
+    slug: "termos",
+    titulo: "Termos de Uso",
+    resumo: "O que você pode e não pode fazer, e o que esperar do sistema.",
+    secoes: [
+      {
+        h: "1. O que é",
+        p: [
+          "O ZapFunnel reúne conversas, contatos, funil, campanhas e relatórios do WhatsApp e de outros canais numa tela só.",
+          "Ele não é da Meta nem tem ligação com ela. A ligação do número usa o aparelho do cliente, como no WhatsApp Web."
+        ]
+      },
+      {
+        h: "2. Quem pode usar",
+        p: [
+          "As páginas públicas são abertas a todos. O cadastro pelo site está fechado: peça o acesso pela página [Contato](/contato).",
+          "Quem tem acesso responde pela própria senha e avisa se desconfiar de uso por outra pessoa."
+        ]
+      },
+      {
+        h: "3. O que não pode",
+        p: [
+          "Tentar entrar sem autorização, testar senhas, derrubar o serviço ou procurar falhas sem combinar antes. Se achou uma falha, avise pelo formulário de contato.",
+          "Mandar mensagem a quem não pediu ou pediu para parar, aplicar golpe, fazer cobrança falsa ou guardar dado sensível sem amparo na lei.",
+          "Copiar telas, textos ou marca para se passar pelo sistema."
+        ]
+      },
+      {
+        h: "4. Limites",
+        p: [
+          "Mensagem em massa pode levar o WhatsApp a bloquear o número. Você decide para quem escreve e responde por isso.",
+          "A resposta feita com IA pode errar e sai em nome da sua empresa.",
+          "O sistema é oferecido como está. O responsável responde por danos causados por dolo ou culpa e nos casos em que a lei não permite afastar a responsabilidade, inclusive o Código de Defesa do Consumidor quando ele se aplicar."
+        ]
+      },
+      {
+        h: "5. Preço",
+        p: [
+          "Os preços e limites estão na página [Preços](/precos). O plano Inicial é grátis. Reajuste é avisado com 30 dias de antecedência.",
+          "Quem contrata pela internet pode desistir em até 7 dias e receber o valor de volta (Código de Defesa do Consumidor, art. 49). Cancelar interrompe as cobranças seguintes, e o acesso segue até o fim do período pago."
+        ]
+      },
+      {
+        h: "6. Mudanças, lei e foro",
+        p: [
+          "Se estes termos mudarem, a data no topo da página muda junto.",
+          "Vale a lei brasileira. O foro é o da comarca de Florianópolis, Santa Catarina, sem tirar do consumidor o direito de usar o foro da própria cidade."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "privacidade",
+    titulo: "Política de Privacidade",
+    resumo: "Quais dados são tratados, para quê e com quem.",
+    secoes: [
+      {
+        h: "1. Quem é responsável",
+        p: [
+          "O sistema é feito e mantido por Estevam Souza, desenvolvedor, pessoa física, no Brasil. Fale por aqui: [formulário de contato](https://www.estevamsouza.com.br/contact). Ele é o controlador dos dados de visita, de contato, de conta e de cobrança.",
+          "Para os dados que cada empresa guarda sobre outras pessoas (contatos, conversas, arquivos e etiquetas), quem decide é a empresa (controlador), e Estevam Souza só trata os dados em nome dela (operador)."
+        ]
+      },
+      {
+        h: "2. Dados de quem visita o site",
+        p: [
+          "Base legal: legítimo interesse em manter o site seguro e responder quem escreve (LGPD, art. 7º, IX)."
+        ],
+        l: [
+          "Contato: nome, e-mail e mensagem.",
+          "Conversa do chat: o que você escrever, para responder e retomar o assunto.",
+          "Registro técnico do servidor: IP, horário e endereço pedido, para segurança e para resolver defeitos."
+        ]
+      },
+      {
+        h: "3. Dados de quem entra no sistema",
+        l: [
+          "Conta: nome, e-mail, telefone, empresa, foto e senha (só o resumo, no serviço de login).",
+          "Atendimento: contatos, conversas, funil, campanhas e automações.",
+          "Canais: sessão do WhatsApp e chaves de Telegram, Instagram e outras ferramentas, cifradas.",
+          "Assinatura: plano, situação e identificação do pagamento na Stripe."
+        ]
+      },
+      {
+        h: "4. Inteligência artificial",
+        p: [
+          "Quando a resposta com IA é usada, até as 12 últimas mensagens da conversa e as suas instruções vão ao serviço de modelos da NVIDIA."
+        ]
+      },
+      {
+        h: "5. Com quem os dados passam",
+        p: [
+          "Nada é vendido nem usado para anúncio de terceiros. Pode haver entrega por ordem judicial."
+        ],
+        l: [
+          "Vercel, Estados Unidos: hospeda as páginas e as rotas do sistema e registra os pedidos recebidos.",
+          "Supabase, Estados Unidos: banco de dados, arquivos e logins.",
+          "Contabo, empresa da Alemanha: servidor próprio onde fica o atendimento pelo chat do site (Chatwoot).",
+          "Stripe, Estados Unidos e Irlanda: pagamento das assinaturas. O número do cartão é digitado na página dela e não passa por este sistema.",
+          "Cloudflare, Estados Unidos: verificação contra robôs na tela de entrada (Turnstile).",
+          "Google, Estados Unidos: entrada com a conta Google, para quem escolhe esse botão.",
+          "Telegram: entrega o código da segunda etapa do login do administrador.",
+          "Upstash, Estados Unidos: contador que limita tentativas por IP, quando ligado.",
+          "Provedor de e-mail: entrega os avisos da conta e as mensagens dos formulários.",
+          "NVIDIA, Estados Unidos: modelos de inteligência artificial, só quando você usa um recurso de IA.",
+          "Vercel Analytics: contagem de páginas vistas, sem cookie e sem identificar a pessoa.",
+          "Contabo, empresa da Alemanha: servidor próprio que mantém a ligação com o WhatsApp.",
+          "WhatsApp, Telegram, Instagram e ferramentas que você ligar: levam e trazem as mensagens que você configurar."
+        ]
+      },
+      {
+        h: "6. Fora do Brasil",
+        p: [
+          "Parte desses fornecedores fica fora do Brasil, e a transferência segue os contratos de tratamento de dados que cada um oferece (LGPD, arts. 33 a 36)."
+        ]
+      },
+      {
+        h: "7. Por quanto tempo",
+        p: [
+          "Os prazos estão na [Política de Retenção e Descarte](/legal/retencao)."
+        ]
+      },
+      {
+        h: "8. Seus direitos",
+        p: [
+          "Você pode pedir confirmação, acesso, correção, cópia ou eliminação dos seus dados, e se opor ao tratamento, pelo [formulário de contato](https://www.estevamsouza.com.br/contact). A resposta sai em até 15 dias. Se não ficar satisfeito, procure a [ANPD](https://www.gov.br/anpd).",
+          "Baixar tudo está em Configurações. Se você conversou com uma empresa que usa o ZapFunnel, fale primeiro com ela."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "cookies",
+    titulo: "Política de Cookies",
+    resumo: "O que fica guardado no seu navegador.",
+    secoes: [
+      {
+        h: "1. Visitando o site",
+        p: [
+          "Visitar as páginas públicas não grava cookie de anúncio nem de medição. A contagem de páginas vistas da Vercel funciona sem cookie."
+        ],
+        l: [
+          "A resposta ao aviso de cookies fica guardada no navegador para o aviso não voltar.",
+          "Código da conversa do chat, só se você abrir o chat."
+        ]
+      },
+      {
+        h: "2. Entrando no sistema",
+        p: [
+          "São dados necessários ou de preferência sua. Nenhum serve para publicidade."
+        ],
+        l: [
+          "Sessão da conta, até você sair.",
+          "Tema, som, menu fixo e forma de ver os contatos.",
+          "Prova da segunda etapa do login do administrador."
+        ]
+      },
+      {
+        h: "3. De outras empresas",
+        l: [
+          "Stripe: grava os dela na página de pagamento.",
+          "Cloudflare: a verificação contra robôs da tela de entrada pode gravar um cookie próprio.",
+          "Google: só se você entrar com a conta Google."
+        ]
+      },
+      {
+        h: "4. Como apagar",
+        p: [
+          "Limpe os dados do site nas configurações do navegador. Quem estiver conectado precisará entrar de novo."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "lgpd",
+    titulo: "LGPD: como cumprimos",
+    resumo: "Como a Lei Geral de Proteção de Dados é seguida na prática.",
+    secoes: [
+      {
+        h: "1. Papéis",
+        p: [
+          "O sistema é feito e mantido por Estevam Souza, desenvolvedor, pessoa física, no Brasil. Fale por aqui: [formulário de contato](https://www.estevamsouza.com.br/contact). Ele é o controlador dos dados de visita, de contato, de conta e de cobrança.",
+          "Para os dados que cada empresa guarda sobre outras pessoas (contatos, conversas, arquivos e etiquetas), quem decide é a empresa (controlador), e Estevam Souza só trata os dados em nome dela (operador)."
+        ]
+      },
+      {
+        h: "2. Princípios na prática",
+        l: [
+          "Finalidade: as conversas não são lidas nem usadas para outra coisa.",
+          "Necessidade: a contagem de páginas vistas não identifica a pessoa.",
+          "Transparência: estas páginas dizem o que é tratado e onde fica.",
+          "Segurança: medidas descritas na [Política de Segurança da Informação](/legal/seguranca-informacao)."
+        ]
+      },
+      {
+        h: "3. Bases legais usadas",
+        l: [
+          "Execução do serviço: manter conectado quem tem acesso e guardar o que a pessoa lança.",
+          "Legítimo interesse: segurança, combate a abuso e resposta a quem escreve.",
+          "Execução do contrato e obrigação legal: cobrança da assinatura e documentos fiscais.",
+          "Dados de quem conversa com a empresa: a base legal é definida pela empresa que atende."
+        ]
+      },
+      {
+        h: "4. Fornecedores que tratam dados",
+        l: [
+          "Vercel, Estados Unidos: hospeda as páginas e as rotas do sistema e registra os pedidos recebidos.",
+          "Supabase, Estados Unidos: banco de dados, arquivos e logins.",
+          "Contabo, empresa da Alemanha: servidor próprio onde fica o atendimento pelo chat do site (Chatwoot).",
+          "Stripe, Estados Unidos e Irlanda: pagamento das assinaturas. O número do cartão é digitado na página dela e não passa por este sistema.",
+          "Cloudflare, Estados Unidos: verificação contra robôs na tela de entrada (Turnstile).",
+          "Google, Estados Unidos: entrada com a conta Google, para quem escolhe esse botão.",
+          "Telegram: entrega o código da segunda etapa do login do administrador.",
+          "Upstash, Estados Unidos: contador que limita tentativas por IP, quando ligado.",
+          "Provedor de e-mail: entrega os avisos da conta e as mensagens dos formulários.",
+          "NVIDIA, Estados Unidos: modelos de inteligência artificial, só quando você usa um recurso de IA.",
+          "Vercel Analytics: contagem de páginas vistas, sem cookie e sem identificar a pessoa.",
+          "Contabo, empresa da Alemanha: servidor próprio que mantém a ligação com o WhatsApp.",
+          "WhatsApp, Telegram, Instagram e ferramentas que você ligar: levam e trazem as mensagens que você configurar."
+        ]
+      },
+      {
+        h: "5. Pedidos sobre dados pessoais",
+        p: [
+          "Estevam Souza recebe os pedidos pelo [formulário de contato](https://www.estevamsouza.com.br/contact). Diga qual sistema e qual pedido; não mande senha nem documento na primeira mensagem.",
+          "A resposta sai em até 15 dias."
+        ]
+      },
+      {
+        h: "6. Incidente",
+        p: [
+          "Se um incidente puder causar risco ou dano relevante, a ANPD e as pessoas afetadas são avisadas em até 3 dias úteis, como pede a Resolução CD/ANPD nº 15/2024."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "licenca",
+    titulo: "Licença de Uso do Software",
+    resumo: "O que a licença permite.",
+    secoes: [
+      {
+        h: "1. De quem é",
+        p: [
+          "O código, as telas e a marca do ZapFunnel são de Estevam Souza, com todos os direitos reservados (Leis 9.609/1998 e 9.610/1998). O repositório pode ser lido, mas não tem licença de código aberto.",
+          "WhatsApp e Instagram são marcas da Meta."
+        ]
+      },
+      {
+        h: "2. O que quem tem acesso pode fazer",
+        p: [
+          "Usar o sistema para a finalidade dele, enquanto o acesso estiver liberado. A licença é pessoal, sem exclusividade e não pode ser repassada.",
+          "Os dados lançados continuam sendo de quem os lançou."
+        ]
+      },
+      {
+        h: "3. O que não pode",
+        p: [
+          "Copiar, vender, alugar, publicar o código ou criar um produto derivado sem autorização por escrito. A engenharia reversa só é permitida nos casos previstos em lei."
+        ]
+      },
+      {
+        h: "4. Partes de terceiros",
+        p: [
+          "Bibliotecas de código aberto usadas no sistema continuam com as licenças delas."
+        ]
+      },
+      {
+        h: "5. Fim da licença",
+        p: [
+          "O acesso termina quando você encerra a conta ou quando estas regras são descumpridas."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "dados",
+    titulo: "Acordo de Tratamento de Dados (operador)",
+    resumo: "Regras para tratar dados em nome de quem usa o ZapFunnel.",
+    secoes: [
+      {
+        h: "1. Quando vale",
+        p: [
+          "Vale para os dados de outras pessoas que cada empresa guarda no sistema: contatos, conversas, arquivos e etiquetas."
+        ]
+      },
+      {
+        h: "2. Papéis",
+        p: [
+          "A empresa é o controlador: decide quais dados entram e por quê. Estevam Souza é o operador: trata os dados só para prestar o serviço e seguindo as instruções recebidas (LGPD, art. 39)."
+        ]
+      },
+      {
+        h: "3. Obrigações do operador",
+        l: [
+          "Usar os dados só para a finalidade combinada.",
+          "Manter sigilo e dar acesso só a quem precisa.",
+          "Aplicar as medidas da [Política de Segurança da Informação](/legal/seguranca-informacao).",
+          "Avisar o controlador em até 48 horas depois de confirmar um incidente com os dados dele.",
+          "Ajudar o controlador a responder pedidos de titulares e da ANPD."
+        ]
+      },
+      {
+        h: "4. Suboperadores",
+        p: [
+          "Um fornecedor novo é informado nesta página antes de começar a tratar os dados."
+        ],
+        l: [
+          "Vercel, Estados Unidos: hospeda as páginas e as rotas do sistema e registra os pedidos recebidos.",
+          "Supabase, Estados Unidos: banco de dados, arquivos e logins.",
+          "Contabo, empresa da Alemanha: servidor próprio onde fica o atendimento pelo chat do site (Chatwoot).",
+          "Stripe, Estados Unidos e Irlanda: pagamento das assinaturas. O número do cartão é digitado na página dela e não passa por este sistema.",
+          "Cloudflare, Estados Unidos: verificação contra robôs na tela de entrada (Turnstile).",
+          "Google, Estados Unidos: entrada com a conta Google, para quem escolhe esse botão.",
+          "Telegram: entrega o código da segunda etapa do login do administrador.",
+          "Upstash, Estados Unidos: contador que limita tentativas por IP, quando ligado.",
+          "Provedor de e-mail: entrega os avisos da conta e as mensagens dos formulários.",
+          "NVIDIA, Estados Unidos: modelos de inteligência artificial, só quando você usa um recurso de IA.",
+          "Vercel Analytics: contagem de páginas vistas, sem cookie e sem identificar a pessoa.",
+          "Contabo, empresa da Alemanha: servidor próprio que mantém a ligação com o WhatsApp.",
+          "WhatsApp, Telegram, Instagram e ferramentas que você ligar: levam e trazem as mensagens que você configurar."
+        ]
+      },
+      {
+        h: "5. Obrigações do controlador",
+        p: [
+          "Ter base legal para os dados, informar as pessoas, manter a lista de acessos em dia e não lançar dado sensível que o sistema não peça."
+        ]
+      },
+      {
+        h: "6. Fim do serviço",
+        p: [
+          "Os dados são devolvidos ou apagados em até 30 dias depois do pedido, salvo o que a lei mandar guardar."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "retencao",
+    titulo: "Política de Retenção e Descarte de Dados",
+    resumo: "Por quanto tempo cada dado fica e como é apagado.",
+    secoes: [
+      {
+        h: "1. Prazos",
+        l: [
+          "Conversas, contatos e funil: enquanto a conta existir ou até você apagar.",
+          "Histórico de execução das automações: 45 dias.",
+          "Conta encerrada: o número é desligado do servidor e os dados são apagados do banco.",
+          "Mensagens do chat do site: até o assunto ser resolvido ou até você pedir a exclusão.",
+          "Contador de tentativas por IP: some sozinho quando o prazo dele acaba.",
+          "Dados da assinatura: pelo prazo fiscal, na Stripe."
+        ]
+      },
+      {
+        h: "2. Como é apagado",
+        p: [
+          "O que tem prazo automático some sozinho. O resto é apagado do banco por você, pelo painel, ou pelo responsável, a seu pedido."
+        ]
+      },
+      {
+        h: "3. Cópias de segurança",
+        p: [
+          "Você pode baixar uma cópia dos seus dados em Configurações.",
+          "Um dado apagado pode continuar em uma cópia de segurança até ela ser substituída. Se a cópia for restaurada, a exclusão é refeita."
+        ]
+      },
+      {
+        h: "4. Quando não apagamos na hora",
+        p: [
+          "Quando a lei manda guardar, como nos documentos fiscais, ou quando o dado é prova em uma disputa."
+        ]
+      },
+      {
+        h: "5. Como pedir",
+        p: [
+          "Pelo [formulário de contato](https://www.estevamsouza.com.br/contact), com resposta em até 15 dias."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "sla",
+    titulo: "Acordo de Nível de Serviço (SLA)",
+    resumo: "A meta de disponibilidade, os números medidos e o atendimento.",
+    secoes: [
+      {
+        h: "1. O que este acordo cobre",
+        p: [
+          "O endereço público do ZapFunnel e as telas que ele abre."
+        ]
+      },
+      {
+        h: "2. Meta e medição",
+        p: [
+          "A meta é ficar no ar 99,5% do tempo. Uma checagem externa abre o endereço a cada 5 minutos; se falhar, tenta até três vezes antes de contar como queda. O resultado dos últimos 30 dias aparece no quadro desta página.",
+          "É uma meta, não uma garantia: não há crédito nem multa por parada."
+        ]
+      },
+      {
+        h: "3. Atendimento",
+        p: [
+          "Canal: [formulário de contato](https://www.estevamsouza.com.br/contact)."
+        ],
+        l: [
+          "Falha de segurança ou suspeita de vazamento: tratada antes de tudo.",
+          "Sistema fora do ar: correção no mesmo dia, sempre que possível.",
+          "Defeito que não impede o uso e sugestão: sem prazo fixo."
+        ]
+      },
+      {
+        h: "4. Manutenção",
+        p: [
+          "Uma atualização troca a versão no ar sem parar o sistema na maior parte das vezes. Pode haver alguns segundos de falha, sem aviso."
+        ]
+      },
+      {
+        h: "5. Fora deste acordo",
+        p: [
+          "Internet de quem acessa e parada de fornecedores: Vercel, Supabase, Contabo, Stripe, Cloudflare, Google, Telegram, Upstash, provedor de e-mail, NVIDIA, Vercel Analytics."
+        ]
+      },
+      {
+        h: "6. Prazos contratados",
+        p: [
+          "Quem precisar de prazo garantido precisa de um contrato próprio, por escrito."
+        ]
+      }
+    ]
+  },
+  {
+    slug: "seguranca-informacao",
+    titulo: "Política de Segurança da Informação",
+    resumo: "Como o sistema e os dados são protegidos.",
+    secoes: [
+      {
+        h: "1. Objetivo",
+        p: [
+          "Proteger a confidencialidade, a integridade e a disponibilidade das informações, com medidas proporcionais ao risco de cada dado."
+        ]
+      },
+      {
+        h: "2. Medidas em vigor",
+        l: [
+          "Cada conta só enxerga os próprios dados, e essa separação é conferida no servidor a cada pedido.",
+          "Chaves de ferramentas são cifradas antes de ir para o banco e não voltam para a tela.",
+          "Verificação contra robôs na tela de entrada.",
+          "Limite de tentativas por endereço de internet nas rotas sensíveis.",
+          "Segunda etapa por Telegram no login do administrador.",
+          "Aviso de pagamento da Stripe aceito só com assinatura válida.",
+          "HTTPS em todos os endereços, com HSTS, e política de conteúdo (CSP) que recusa origens desconhecidas."
+        ]
+      },
+      {
+        h: "3. Acesso",
+        p: [
+          "Cada pessoa tem só o acesso de que precisa.",
+          "Chaves que dão acesso total ao banco ficam só no servidor, nunca no navegador."
+        ]
+      },
+      {
+        h: "4. Mudanças no sistema",
+        p: [
+          "O código fica em repositório com histórico, o que permite republicar a versão anterior se uma atualização falhar."
+        ]
+      },
+      {
+        h: "5. Incidentes",
+        l: [
+          "Conter: tirar o acesso e trocar as chaves afetadas.",
+          "Investigar pelos registros disponíveis.",
+          "Corrigir e registrar a causa.",
+          "Avisar a ANPD e as pessoas afetadas quando houver risco ou dano relevante."
+        ]
+      },
+      {
+        h: "6. Achou uma falha?",
+        p: [
+          "Avise pelo [formulário de contato](https://www.estevamsouza.com.br/contact), sem publicar antes. Não acesse dados de outras pessoas nem derrube o serviço para provar."
+        ]
+      },
+      {
+        h: "7. Revisão",
+        p: [
+          "Esta política é revista uma vez por ano e depois de qualquer incidente relevante."
+        ]
+      }
+    ]
+  }
+];
 
-export const COOKIES: Parte[] = [
-  { id: "resumo", titulo: "Em poucas linhas", p: ["O ZapFunnel usa só o que é necessário para funcionar. Não há cookie de anúncio, de rede social nem de medição de visitas. Por isso não pedimos que você aceite nada."] },
-  { id: "lista", titulo: "O que fica no seu navegador", p: ["Quase tudo fica no armazenamento local do navegador, que faz o papel do cookie:"], tabela: { cabeca: ["O que", "Para quê", "Até quando"], linhas: [
-    ["Sessão da conta", "Manter você dentro do painel", "Até sair da conta"], ["Tema, som, menu fixo e forma de ver contatos", "Lembrar as suas escolhas", "Até limpar o navegador"],
-    ["Código da conversa do chat", "Continuar a conversa com a equipe de onde parou", "Até limpar o navegador"], ["Aviso de cookies lido", "Não mostrar o aviso de novo", "Até limpar o navegador"],
-  ] } },
-  { id: "terceiros", titulo: "De outras empresas", itens: ["Cloudflare: na tela de entrada, confere se quem está ali é uma pessoa.", "Stripe: na página de pagamento dela, para concluir a compra com segurança.", "Google: só se você entrar com a conta Google."] },
-  { id: "controlar", titulo: "Como apagar", p: ["Nas configurações do navegador, apague os dados do site whats.sysresearch.com.br. Você sai da conta e as preferências voltam ao padrão. Bloquear tudo impede a entrada no painel, porque a sessão precisa ficar guardada em algum lugar."], depois: ["Se um dia passarmos a medir visitas, o site vai pedir a sua permissão antes."] },
-]
+export const docLegal = (slug: string) => LEGAL.find((d) => d.slug === slug);
