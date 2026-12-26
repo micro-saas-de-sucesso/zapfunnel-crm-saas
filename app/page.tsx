@@ -21,7 +21,7 @@ const NOMES = [...new Set(SERVICOS.map((s) => s.nome.replace(", avisos", "")))]
 export default async function Inicio() {
   const planos = await planosDoSite()
   const dados = { "@context": "https://schema.org", "@graph": [
-    { "@type": "SoftwareApplication", name: "ZapFunnel", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android, iOS", inLanguage: "pt-BR", url: "https://whats.sysresearch.com.br", offers: planos.map((p) => ({ "@type": "Offer", name: p.nome, price: p.mes, priceCurrency: "BRL" })) },
+    { "@type": "SoftwareApplication", name: "ZapFunnel", applicationCategory: "BusinessApplication", operatingSystem: "Web, Android, iOS", inLanguage: "pt-BR", url: "https://zapfunnel.sysresearch.com.br", offers: planos.map((p) => ({ "@type": "Offer", name: p.nome, price: p.mes, priceCurrency: "BRL" })) },
     { "@type": "FAQPage", mainEntity: DUVIDAS.map(([q, r]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: r } })) },
   ] }
   return (

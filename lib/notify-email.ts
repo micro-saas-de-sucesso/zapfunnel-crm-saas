@@ -34,7 +34,7 @@ const wrap = (title: string, body: string) =>
     <h2 style="color:#22c55e;margin:0 0 16px">${title}</h2>
     ${body}
     <hr style="border:none;border-top:1px solid #16241e;margin:24px 0">
-    <p style="font-size:12px;color:#64748b">${APP}, whats.sysresearch.com.br</p>
+    <p style="font-size:12px;color:#64748b">${APP}, zapfunnel.sysresearch.com.br</p>
   </div>`
 
 export const notifyWelcome = (to: string) =>

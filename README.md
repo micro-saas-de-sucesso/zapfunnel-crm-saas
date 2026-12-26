@@ -9,7 +9,7 @@
 O número entra por QR Code ou por código, como no WhatsApp Web. As mensagens passam por uma **Evolution API** numa VPS própria,
 o painel e a API rodam na Vercel e os dados ficam no Supabase. Um relógio na VPS chama o sistema a cada minuto.
 
-[Painel](https://whats.sysresearch.com.br/dashboard) · [Site](https://whats.sysresearch.com.br) · [Complemento da Evolution](servidor/evolution/README.md) · [Relatório de segurança](SECURITY-REPORT.md) · [Plano de preços](plano-preco.md)
+[Painel](https://zapfunnel.sysresearch.com.br/dashboard) · [Site](https://zapfunnel.sysresearch.com.br) · [Complemento da Evolution](servidor/evolution/README.md) · [Relatório de segurança](SECURITY-REPORT.md) · [Plano de preços](plano-preco.md)
 
 ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB)
@@ -288,7 +288,7 @@ Prefixo `/api`, JSON, `Authorization: Bearer <token do Supabase>`. Erros vêm em
 Crie uma chave em **Integrações** e mande no cabeçalho `x-api-key`. Limite de 120 chamadas por minuto.
 
 ```bash
-curl https://whats.sysresearch.com.br/api/v1/crm/leads -H "x-api-key: SUA_CHAVE"
+curl https://zapfunnel.sysresearch.com.br/api/v1/crm/leads -H "x-api-key: SUA_CHAVE"
 # também: /api/v1/crm/contacts e /api/v1/crm/conversations
 ```
 

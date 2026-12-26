@@ -9,7 +9,7 @@ export function isAdminEmail(email?: string | null): boolean {
 }
 
 export function siteUrl(): string {
-  return process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://whats.sysresearch.com.br"
+  return process.env.APP_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://zapfunnel.sysresearch.com.br"
 }
 
 const donoDoToken = (token: string): string => { try { return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sub || "" } catch { return "" } }

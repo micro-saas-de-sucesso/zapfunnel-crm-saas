@@ -5,7 +5,7 @@ export type DocLegal = { slug: string; titulo: string; resumo: string; secoes: S
 export const LEGAL_DATA = '25 de dezembro de 2026';
 export const LEGAL_ISO = '2026-12-25';
 /** Endereço medido pelo Portal de Sistemas para o quadro do SLA. */
-export const LEGAL_URL = 'https://whats.sysresearch.com.br';
+export const LEGAL_URL = 'https://zapfunnel.sysresearch.com.br';
 
 /** Os textos descrevem o que o código faz hoje. Mudou cookie, login ou fornecedor, mude aqui também. */
 export const LEGAL: DocLegal[] = [

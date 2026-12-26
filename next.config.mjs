@@ -35,6 +35,10 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    // endereço antigo (whats.sysresearch.com.br): as páginas vão para o novo; /api continua respondendo nos dois
+    return [{ source: '/:p((?!api/).*)', has: [{ type: 'host', value: 'whats.sysresearch.com.br' }], destination: 'https://zapfunnel.sysresearch.com.br/:p', permanent: true }]
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }, { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] }];
   },
