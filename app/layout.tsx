@@ -10,6 +10,7 @@ import { AuthProvider } from '@/contexts/auth-context'
 import { Moldura } from '@/components/shell/moldura'
 import { Avisador } from '@/components/shell/avisador'
 import { ANTES_DE_PINTAR } from '@/lib/tema'
+import Abertura from '@/components/abertura'
 
 
 export const revalidate = 600
@@ -47,7 +48,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head><script dangerouslySetInnerHTML={{ __html: ANTES_DE_PINTAR }} /></head>
-      <body className="font-sans antialiased bg-background text-foreground"><a className="pular" href="#conteudo">Pular para o conteúdo</a>
+      <body className="font-sans antialiased bg-background text-foreground"><Abertura /><a className="pular" href="#conteudo">Pular para o conteúdo</a>
         <AuthProvider><Moldura>{children}</Moldura><ChatwootLoader /></AuthProvider>
         <Avisador />
         {process.env.NODE_ENV === 'production' && <Analytics />}
