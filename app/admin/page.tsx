@@ -8,7 +8,7 @@ import { Contar, Grade, Linha, Medidor, Numero, Segmentos, Selo, Tile, Vazio } f
 import { quando } from "@/lib/datas"
 import { numero, reais } from "@/lib/formato"
 
-const CORES = ["#94a3b8", "#38bdf8", "var(--primary)", "var(--lilas)", "#fbbf24"]
+const CORES = ["#94a3b8", "#38bdf8", "#34d399", "var(--lilas)", "#fbbf24"]
 
 export default function AdminOverviewPage() {
   const { d, erro, ler } = useDados("/api/admin/overview"), t = d?.totals
@@ -16,9 +16,9 @@ export default function AdminOverviewPage() {
     <AdminShell title="Visão geral" subtitle="Assinaturas da Stripe e uso do sistema">
       {!d ? <Espera erro={erro} onTentar={ler} /> : (
         <Grade>
-          <section className="flex min-w-0 flex-col justify-between gap-8 rounded-[26px] bg-primary p-5 text-primary-foreground sm:col-span-2">
-            <h2 className="text-[13px] font-medium opacity-80">Receita por mês</h2>
-            <div><p className="break-words font-mono text-[44px] font-semibold leading-none tracking-[-0.05em] sm:text-[56px]"><Contar valor={t.mrr} formato={reais} /></p><p className="mt-3 text-[13px] opacity-80">{t.paying ? `${reais(t.arr)} por ano, ${reais(t.arpu)} em média por assinatura` : "Nenhuma assinatura paga até agora"}</p></div>
+          <section className="flex min-w-0 flex-col justify-between gap-8 rounded-2xl border border-border bg-card p-4 shadow-[var(--sombra)] sm:col-span-2">
+            <h2 className="text-[13px] font-semibold">Receita por mês</h2>
+            <div><p className="break-words font-mono text-[30px] font-semibold leading-none tracking-[-0.03em]"><Contar valor={t.mrr} formato={reais} /></p><p className="mt-3 text-[13px] text-muted-foreground">{t.paying ? `${reais(t.arr)} por ano, ${reais(t.arpu)} em média por assinatura` : "Nenhuma assinatura paga até agora"}</p></div>
           </section>
           <Tile titulo="Contas que pagam"><Medidor pct={t.users ? (t.paying / t.users) * 100 : 0}><p className="mt-3 font-mono text-[30px] font-semibold leading-none tracking-[-0.04em]"><Contar valor={t.paying} /> <span className="text-muted-foreground">de {numero(t.users)}</span></p><p className="mt-2 text-[12px] text-muted-foreground">{numero(t.trials)} no teste de 7 dias</p></Medidor></Tile>
           <div className="grid gap-3"><Numero rotulo="Pagamento atrasado" valor={<Contar valor={t.late} />} nota="a Stripe segue tentando" tom={t.late ? "ambar" : undefined} /><Numero rotulo="Cancelaram" valor={<Contar valor={t.canceled} />} nota="desde o início" /></div>

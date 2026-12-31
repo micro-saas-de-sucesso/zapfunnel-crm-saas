@@ -76,7 +76,7 @@ export function ContactsTable() {
   return (
     <>
       <LimitBanner used={contacts.length} limit={leads.limit} unlimited={leads.unlimited} noun="contatos" requiredPlan="Pro" />
-      <div className="overflow-hidden rounded-[26px] border border-border bg-card">
+      <div className="overflow-hidden rounded-2xl border border-border bg-card">
         <div className="space-y-3 border-b border-border p-4 sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             <p className="mr-auto text-[13px] text-muted-foreground"><b className="font-mono text-[20px] font-semibold tracking-[-0.03em] text-foreground">{lista.length.toLocaleString("pt-BR")}</b> {lista.length === 1 ? "contato" : "contatos"}</p>
@@ -97,7 +97,7 @@ export function ContactsTable() {
           : modo === "grade" ? (
             <ul className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6">
               {lista.slice(0, ate).map((c) => (
-                <li key={c.id} className={cn("group relative flex min-w-0 flex-col items-center rounded-[22px] border p-4 text-center transition-colors", marcados.has(c.id) ? "border-primary bg-primary/5" : "border-border hover:border-foreground/20")}>
+                <li key={c.id} className={cn("group relative flex min-w-0 flex-col items-center rounded-2xl border p-4 text-center transition-colors", marcados.has(c.id) ? "border-primary bg-primary/5" : "border-border hover:border-foreground/20")}>
                   <input type="checkbox" aria-label={`Marcar ${nomeDe(c)}`} checked={marcados.has(c.id)} onChange={() => marcar(c.id)} className={cn("absolute left-3 top-3 size-4 accent-[var(--primary)] transition-opacity focus-visible:opacity-100 pointer-coarse:opacity-100", !marcados.size && "opacity-0 group-hover:opacity-100")} />
                   <button onClick={() => setAberto(c)} className="flex w-full min-w-0 flex-col items-center"><span className="relative"><Foto id={c.id} nome={c.name} url={c.avatar_url} tamanho={76} className={cn(c.bloqueado && "opacity-50 grayscale")} />{c.bloqueado && <span className="absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-2 border-card bg-destructive text-white"><Ban className="size-3" /></span>}</span>
                     <span className="mt-3 w-full truncate text-[13.5px] font-medium">{nomeDe(c)}</span><span className="w-full truncate font-mono text-[11px] text-muted-foreground">{contatoDe(c, "número oculto")}</span>

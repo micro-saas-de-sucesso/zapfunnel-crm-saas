@@ -8,7 +8,7 @@ import { botao, campo, Janela, Rotulo } from "@/components/crm/janela"
 import { Contar, Girando, Grade, Numero, Pills, Segmentos, Selo, Tabela, Tile, type Tom } from "@/components/ui/bento"
 import { centavos, reais } from "@/lib/formato"
 
-const TIPOS = { receita: ["Receita", "verde", "var(--primary)"], despesa: ["Despesa", "vermelho", "var(--destructive)"], custo: ["Custo", "ambar", "#fbbf24"], investimento: ["Investimento", "lilas", "var(--lilas)"] } as Record<string, [string, Tom, string]>
+const TIPOS = { receita: ["Receita", "verde", "var(--verde)"], despesa: ["Despesa", "vermelho", "var(--destructive)"], custo: ["Custo", "ambar", "#fbbf24"], investimento: ["Investimento", "lilas", "var(--lilas)"] } as Record<string, [string, Tom, string]>
 const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })
 
 export default function FinanceiroPage() {

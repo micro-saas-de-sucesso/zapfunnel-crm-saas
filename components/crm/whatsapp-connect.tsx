@@ -53,9 +53,9 @@ export function WhatsappConnect() {
         <Dado rotulo="Números conectados" valor={<><Contar valor={ligados.length} />{!semTeto && <span className="text-muted-foreground"> de {limite}</span>}</>} nota={semTeto ? "sem limite no seu plano" : cabe ? "ainda cabe mais no seu plano" : "seu plano está completo"} tom={ligados.length ? "verde" : "ambar"} />
         <Dado rotulo="Conversas ativas" valor={<Contar valor={numeros.reduce((s, n) => s + n.conversas, 0)} />} nota="fora as arquivadas" href="/inbox" />
         <Dado className="max-sm:!col-span-2" rotulo="Última mensagem" valor={ultima ? quando(ultima) : "Nenhuma"} nota={ultima ? "recebida ou enviada" : "ainda não chegou nada"} />
-        <section className="flex min-w-0 flex-col justify-between gap-4 rounded-[26px] bg-primary p-5 text-primary-foreground">
-          <div><h2 className="text-[13px] font-medium opacity-80">{cabe ? "Mais um número" : "Limite do plano"}</h2><p className="mt-1 text-[13px] leading-snug">{!habilitado ? "A conexão ainda não foi habilitada pelo administrador." : cabe ? "Leva menos de um minuto, com o celular na mão." : "Mude de plano para ligar outro número."}</p></div>
-          {cabe ? <button disabled={!habilitado} onClick={() => setCodigo({})} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-[13px] font-semibold text-primary disabled:opacity-50"><Plus className="size-4" /> Conectar número</button> : <Link href="/gerenciar-plano" className="inline-flex w-fit items-center gap-2 rounded-full bg-primary-foreground px-4 py-2 text-[13px] font-semibold text-primary"><Crown className="size-4" /> Ver planos</Link>}
+        <section className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 shadow-[var(--sombra)]">
+          <div><h2 className="text-[13px] font-semibold">{cabe ? "Mais um número" : "Limite do plano"}</h2><p className="mt-1 text-[13px] leading-snug">{!habilitado ? "A conexão ainda não foi habilitada pelo administrador." : cabe ? "Leva menos de um minuto, com o celular na mão." : "Mude de plano para ligar outro número."}</p></div>
+          {cabe ? <button disabled={!habilitado} onClick={() => setCodigo({})} className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground disabled:opacity-50"><Plus className="size-4" /> Conectar número</button> : <Link href="/gerenciar-plano" className="inline-flex w-fit items-center gap-2 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground"><Crown className="size-4" /> Ver planos</Link>}
         </section>
       </Grade>
 
@@ -68,7 +68,7 @@ export function WhatsappConnect() {
           return (
             <Tile key={n.id}>
               <div className="flex items-start gap-4">
-                <span className="relative"><Foto nome={n.nome || n.label} url={n.foto} tamanho={84} /><span className={cn("absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-[3px] border-card", ligado ? "bg-primary text-primary-foreground" : "bg-amber-400 text-black")}>{ligado ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}</span></span>
+                <span className="relative"><Foto nome={n.nome || n.label} url={n.foto} tamanho={84} /><span className={cn("absolute -bottom-0.5 -right-0.5 grid size-6 place-items-center rounded-full border-[3px] border-card", ligado ? "bg-verde text-white" : "bg-amber-400 text-black")}>{ligado ? <Wifi className="size-3" /> : <WifiOff className="size-3" />}</span></span>
                 <div className="min-w-0 flex-1">
                   <button onClick={() => setRenomear(n)} className="group flex max-w-full items-center gap-1.5 text-left"><span className="truncate text-[16px] font-semibold tracking-tight">{n.label || "WhatsApp"}</span><Pencil className="size-3.5 shrink-0 text-muted-foreground" aria-hidden /><span className="sr-only">Mudar o nome</span></button>
                   <p className="truncate text-[13px] text-muted-foreground">{[n.nome, telefone(n.phone)].filter(Boolean).join(", ") || "número ainda não lido"}</p>
@@ -149,12 +149,12 @@ function Codigo({ religar, onClose, onLigou }: { religar?: string; onClose: () =
   return (
     <div ref={cartao}><Tile titulo={estado === "ligado" ? "Número conectado" : "Conectar um número"} acao={<button onClick={onClose} className={botaoLeve}>{estado === "ligado" ? "Concluir" : "Cancelar"}</button>}>
       {estado === "ligado" ? (
-        <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-center"><span className="relative"><Foto nome={nome} url={foto} tamanho={84} /><CheckCircle2 className="absolute -bottom-1 -right-1 size-7 rounded-full bg-card text-primary" /></span><div><p className="text-lg font-semibold tracking-tight">{nome || "Pronto"}</p><p className="text-[13px] text-muted-foreground">As conversas estão chegando. Você já pode sair desta tela: o que faltar continua sozinho.</p><Link href="/inbox" className={cn(botao, "mt-4")}><MessageCircle className="size-4" /> Ver as conversas</Link></div></div>
+        <div className="grid gap-3 sm:grid-cols-[auto_1fr] sm:items-center"><span className="relative"><Foto nome={nome} url={foto} tamanho={84} /><CheckCircle2 className="absolute -bottom-1 -right-1 size-7 rounded-full bg-card text-verde" /></span><div><p className="text-lg font-semibold tracking-tight">{nome || "Pronto"}</p><p className="text-[13px] text-muted-foreground">As conversas estão chegando. Você já pode sair desta tela: o que faltar continua sozinho.</p><Link href="/inbox" className={cn(botao, "mt-4")}><MessageCircle className="size-4" /> Ver as conversas</Link></div></div>
       ) : modo === "numero" ? (
         <div className="grid items-center gap-6 md:grid-cols-2 md:gap-10">
           <div className="space-y-4">
             <form onSubmit={(e) => { e.preventDefault(); gerar(id, fone) }}><label><Rotulo nota="com DDD">Número do WhatsApp</Rotulo><span className="flex gap-2"><input autoFocus inputMode="tel" required className={campo} placeholder="48 99999-0000" value={fone} onChange={(e) => setFone(e.target.value)} /><button disabled={estado === "gerando"} className={botao}>{estado === "gerando" && <Girando />} Gerar</button></span></label></form>
-            {letras ? <div className="rounded-[22px] bg-muted/50 p-5 text-center"><p className="text-[12px] text-muted-foreground">Digite no celular</p><p className="mt-2 font-mono text-[28px] font-semibold tracking-[0.12em] sm:text-[34px]">{letras.slice(0, 4)}-{letras.slice(4)}</p><button onClick={() => navigator.clipboard?.writeText(letras).then(() => toast.success("Código copiado."))} className={cn(botaoLeve, "mt-3")}><Copy className="size-4" /> Copiar</button></div>
+            {letras ? <div className="rounded-2xl bg-muted/50 p-5 text-center"><p className="text-[12px] text-muted-foreground">Digite no celular</p><p className="mt-2 font-mono text-[28px] font-semibold tracking-[0.12em] sm:text-[34px]">{letras.slice(0, 4)}-{letras.slice(4)}</p><button onClick={() => navigator.clipboard?.writeText(letras).then(() => toast.success("Código copiado."))} className={cn(botaoLeve, "mt-3")}><Copy className="size-4" /> Copiar</button></div>
               : erro ? <p role="alert" className="text-[13px] text-destructive">{erro}</p> : <p role="status" className="text-[13px] text-muted-foreground">{estado === "gerando" ? "Pedindo o código ao WhatsApp" : qr && fone ? "Esperando o código do WhatsApp." : "O WhatsApp dá um código de oito letras para digitar no celular, sem usar a câmera."}</p>}
             <button onClick={() => { setModo("qr"); if (estado !== "lendo") gerar(id) }} className="text-[13px] text-muted-foreground underline underline-offset-2 hover:text-foreground">Usar o código QR</button>
           </div>
@@ -163,7 +163,7 @@ function Codigo({ religar, onClose, onLigou }: { religar?: string; onClose: () =
       ) : (
         <div className="grid items-center gap-6 md:grid-cols-[auto_1fr] md:gap-10">
           <div className="mx-auto w-[260px] sm:w-[280px]">
-            <div className="relative grid aspect-square place-items-center overflow-hidden rounded-[22px] bg-white p-3">
+            <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-white p-3">
               {qr && /* eslint-disable-next-line @next/next/no-img-element */ <img src={qr.startsWith("data:") ? qr : `data:image/png;base64,${qr}`} alt="Código QR para conectar o WhatsApp" className={cn("size-full transition", estado !== "lendo" && "opacity-10 blur-sm")} />}
               {estado === "gerando" && <Girando className="absolute size-8 text-neutral-500" />}
               {estado === "erro" && <div role="alert" className="absolute inset-0 grid place-content-center justify-items-center gap-3 px-6 text-center"><p className="text-sm font-medium text-neutral-900">{erro}</p><button onClick={() => gerar(id)} className={botao}><RefreshCw className="size-4" /> Gerar outro</button></div>}

@@ -197,7 +197,7 @@ function Tela({ inicial }: { inicial: Auto }) {
 
   return (
     <MesaCtx.Provider value={mesa}>
-      <div className="flex h-full flex-col overflow-hidden border-border bg-card md:rounded-[26px] md:border">
+      <div className="flex h-full flex-col overflow-hidden border-border bg-card md:rounded-2xl md:border">
         <div className="flex items-center gap-2 border-b border-border px-2 py-2 md:px-3">
           <Link href="/automacoes" onClick={(e) => { if (mudou && !confirm("Sair sem salvar as mudanças?")) e.preventDefault() }} aria-label="Voltar para as automações" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></Link>
           <input aria-label="Nome da automação" maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur() }} onBlur={async () => { const n = nome.trim(); if (!n || n === auto.name) return setNome(auto.name); const r = await authFetch("/api/automations", { method: "PATCH", body: JSON.stringify({ id: auto.id, name: n }) }).catch(() => null); if (r?.ok) setAuto((a) => ({ ...a, name: n })); else { setNome(auto.name); toast.error("Não foi possível mudar o nome.") } }} className="min-w-0 flex-1 truncate rounded-lg bg-transparent px-2 py-1 text-[15px] font-semibold outline-none hover:bg-muted focus:bg-muted" />
@@ -226,7 +226,7 @@ function Tela({ inicial }: { inicial: Auto }) {
             {!leitura && <>
               <div className="absolute right-4 top-4 z-10 flex flex-col gap-1.5"><button type="button" aria-label="Acrescentar passo" title="Acrescentar passo (Tab)" onClick={() => setGaveta({})} className={controle}><Plus className="size-5" /></button><button type="button" aria-label="Acrescentar anotação" title="Acrescentar anotação" onClick={() => somar("nota", {})} className={controle}><StickyNote className="size-4" /></button></div>
               <div className="absolute bottom-16 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-4">
-                <button type="button" onClick={() => executar()} disabled={rodando || !temGatilho} className="flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-[#ff6d5a] px-4 text-[13.5px] font-semibold text-black shadow-xl hover:brightness-110 disabled:opacity-50">{rodando ? <Girando /> : <FlaskConical className="size-4" />}{rodando ? "Executando" : teste.simular ? "Testar automação" : "Executar de verdade"}</button>
+                <button type="button" onClick={() => executar()} disabled={rodando || !temGatilho} className="flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-[#ff6d5a] px-4 text-[13.5px] font-semibold text-black shadow-xl hover:opacity-90 disabled:opacity-50">{rodando ? <Girando /> : <FlaskConical className="size-4" />}{rodando ? "Executando" : teste.simular ? "Testar automação" : "Executar de verdade"}</button>
                 <button type="button" aria-label="Dados do teste" title="Dados do teste" onClick={() => setAjustes(true)} className={cn(controle, "size-10")}><SlidersHorizontal className="size-4" /></button>
                 {exec && <button type="button" aria-label="Limpar o resultado" title="Limpar o resultado" onClick={() => setExec(null)} className={cn(controle, "size-10")}><X className="size-4" /></button>}
               </div>

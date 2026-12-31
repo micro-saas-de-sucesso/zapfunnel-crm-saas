@@ -5,7 +5,7 @@ import { Monitor, Moon, Sun } from "lucide-react"
 import { estaEscuro, lerTema, mudarTema, ouvirTema, type Tema } from "@/lib/tema"
 import { cn } from "@/lib/utils"
 
-export const useTema = () => ({ escolha: useSyncExternalStore(ouvirTema, lerTema, () => "escuro" as Tema), escuro: useSyncExternalStore(ouvirTema, estaEscuro, () => true) })
+export const useTema = () => ({ escolha: useSyncExternalStore(ouvirTema, lerTema, () => "claro" as Tema), escuro: useSyncExternalStore(ouvirTema, estaEscuro, () => false) })
 
 /** Um toque troca entre claro e escuro. */
 export function BotaoTema({ className }: { className?: string }) {

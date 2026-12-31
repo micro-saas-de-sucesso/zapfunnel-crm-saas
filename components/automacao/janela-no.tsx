@@ -36,13 +36,13 @@ export function JanelaNo({ no, grafo, exec, listas, endereco, rodando, leitura, 
   }
   const campos = t.campos, coluna = "min-h-0 flex-col p-4 md:flex"
   return (
-    <dialog ref={ref} aria-label={no.nome} onCancel={(e) => { e.preventDefault(); onClose() }} onMouseDown={(e) => { if (e.target === ref.current) onClose() }} className="m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100vw-1rem)] max-w-[1500px] overflow-hidden rounded-[22px] border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/70 md:h-[88dvh] md:w-[94vw]">
+    <dialog ref={ref} aria-label={no.nome} onCancel={(e) => { e.preventDefault(); onClose() }} onMouseDown={(e) => { if (e.target === ref.current) onClose() }} className="m-auto h-[calc(100dvh-1rem)] max-h-none w-[calc(100vw-1rem)] max-w-[1500px] overflow-hidden rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/70 md:h-[88dvh] md:w-[94vw]">
       <div className="flex h-full flex-col">
         <div className="flex items-center gap-3 border-b border-border px-3 py-2.5 md:px-4">
           <button type="button" onClick={onClose} aria-label="Voltar ao desenho" className="grid size-9 place-items-center rounded-full hover:bg-muted"><ArrowLeft className="size-5" /></button>
           <Icone nome={t.icone} cor={t.cor} className="size-6 shrink-0" />
           <input aria-label="Nome do passo" maxLength={60} disabled={leitura} value={nome} onChange={(e) => setNome(e.target.value)} onBlur={() => { const n = nome.trim(); if (n && n !== no.nome) onMudar({ nome: n }); else setNome(no.nome) }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur() }} className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-1 text-[15px] font-semibold outline-none hover:bg-muted focus:bg-muted" />
-          {!leitura && <button type="button" onClick={onExecutar} disabled={rodando} className="flex shrink-0 items-center gap-2 rounded-full bg-[#ff6d5a] px-3.5 py-2 text-[13px] font-semibold text-black hover:brightness-110 disabled:opacity-60">{rodando ? <Girando /> : <FlaskConical className="size-4" />}<span className="hidden sm:inline">{gatilho ? "Testar gatilho" : "Executar até aqui"}</span></button>}
+          {!leitura && <button type="button" onClick={onExecutar} disabled={rodando} className="flex shrink-0 items-center gap-2 rounded-full bg-[#ff6d5a] px-3.5 py-2 text-[13px] font-semibold text-black hover:opacity-90 disabled:opacity-60">{rodando ? <Girando /> : <FlaskConical className="size-4" />}<span className="hidden sm:inline">{gatilho ? "Testar gatilho" : "Executar até aqui"}</span></button>}
           <button type="button" onClick={onClose} aria-label="Fechar" className="grid size-9 place-items-center rounded-full hover:bg-muted"><X className="size-5" /></button>
         </div>
         <div role="tablist" aria-label="Partes do passo" className="flex border-b border-border px-2 md:hidden">{([["entrada", "Entrada"], ["meio", "Passo"], ["saida", "Saída"]] as const).map(([id, n]) => <button key={id} type="button" role="tab" aria-selected={lado === id} onClick={() => setLado(id)} className={cn(abaCls(lado === id), "flex-1")}>{n}</button>)}</div>

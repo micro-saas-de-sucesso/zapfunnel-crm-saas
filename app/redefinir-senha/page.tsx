@@ -48,7 +48,7 @@ export default function RedefinirSenha() {
   }
   const Erro = erro && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{erro}</p>
 
-  if (fase === "enviado") return <MolduraEntrada titulo="Veja seu e-mail" nota={`Se ${email} tiver conta, o link para criar outra senha chega em instantes. Confira também o spam.`}><Link href="/login" className="mt-6 text-sm font-medium text-primary hover:underline">Voltar para a entrada</Link></MolduraEntrada>
+  if (fase === "enviado") return <MolduraEntrada titulo="Veja seu e-mail" nota={`Se ${email} tiver conta, o link para criar outra senha chega em instantes. Confira também o spam.`}><Link href="/login" className="mt-6 text-sm font-medium text-elo hover:underline">Voltar para a entrada</Link></MolduraEntrada>
   if (fase === "trocar") return (
     <MolduraEntrada titulo="Crie outra senha" nota="Ao menos 10 caracteres.">
       <form onSubmit={trocar} className="mt-7 space-y-4">

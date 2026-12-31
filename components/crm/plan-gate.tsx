@@ -29,14 +29,14 @@ export function PlanGate({
   children: React.ReactNode
 }) {
   const { can, requiredPlanLabel, planName, carregando } = usePlan()
-  if (carregando) return <span className="block h-40 animate-pulse rounded-[26px] bg-muted/50" />
+  if (carregando) return <span className="block h-40 animate-pulse rounded-2xl bg-muted/50" />
   if (can(feature)) return <>{children}</>
 
   const label = FEATURE_LABEL[feature]
   const req = requiredPlanLabel(feature)
 
   return (
-    <div className="relative overflow-hidden rounded-[26px] border border-border bg-card p-8 text-center">
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-8 text-center">
       <div className="relative mx-auto max-w-md">
         <span className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-lilas/15 text-lilas">
           <Lock className="size-6" />
@@ -89,7 +89,7 @@ export function LimitBanner({
         <span className={cn("block h-full rounded-full", reached ? "bg-amber-500" : "bg-primary")} style={{ width: `${pct}%` }} />
       </span>
       {reached && (
-        <Link href="/gerenciar-plano" className="ml-auto inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+        <Link href="/gerenciar-plano" className="ml-auto inline-flex items-center gap-1 font-semibold text-elo hover:underline">
           Fazer upgrade para {requiredPlan} <ArrowUpRight className="size-3.5" />
         </Link>
       )}

@@ -1,13 +1,14 @@
 "use client"
 
-// Peças do painel: blocos arredondados, números em fonte mono e gráficos em SVG puro.
+// Peças do painel: cartões brancos, títulos com explicação e gráficos em SVG puro, com eixo e legenda.
 import * as React from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
-import { Loader2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export const EASE = "cubic-bezier(0.22, 1, 0.36, 1)"
-export const COR = "var(--primary)", COR2 = "var(--lilas)"
+export const COR = "var(--traco)", COR2 = "var(--lilas)"
 
 export function useReduzido() {
   const [r, setR] = React.useState(false)
@@ -43,12 +44,24 @@ export function Contar({ valor, formato = (v) => Math.round(v).toLocaleString("p
 
 export const Grade = ({ className, children }: { className?: string; children: React.ReactNode }) => <div className={cn("grid grid-cols-2 gap-3 max-sm:[&>*]:col-span-2 max-sm:[&>[data-numero]]:col-span-1 lg:grid-cols-4", className)}>{children}</div>
 
-export function Tile({ titulo, nota, acao, className, semMargem, children }: { titulo?: React.ReactNode; nota?: React.ReactNode; acao?: React.ReactNode; className?: string; semMargem?: boolean; children?: React.ReactNode }) {
+/** Título com o pontilhado embaixo: ao passar o mouse, focar ou tocar, explica o que o número conta. */
+export function Dica({ texto, children }: { texto?: string; children: React.ReactNode }) {
+  const [p, setP] = React.useState<{ x: number; y: number } | null>(null), id = React.useId()
+  if (!texto) return <>{children}</>
+  const abrir = (e: React.SyntheticEvent<HTMLElement>) => { const r = e.currentTarget.getBoundingClientRect(); setP({ x: Math.max(12, Math.min(r.left, innerWidth - 272)), y: r.bottom + 8 }) }, fechar = () => setP(null)
+  return <>
+    <button type="button" aria-describedby={p ? id : undefined} onPointerEnter={abrir} onPointerLeave={fechar} onFocus={abrir} onBlur={fechar} onClick={abrir} onKeyDown={(e) => { if (e.key === "Escape") fechar() }} className="relative z-10 cursor-help rounded-sm border-b-2 border-dotted border-foreground/15 text-left outline-none hover:border-foreground/40 focus-visible:border-ring">{children}</button>
+    {p && createPortal(<span role="tooltip" id={id} style={{ left: p.x, top: p.y }} className="pointer-events-none fixed z-[70] w-[260px] rounded-lg border border-border bg-popover px-3 py-2 text-[12px] leading-relaxed text-popover-foreground shadow-lg">{texto}</span>, document.body)}
+  </>
+}
+export const cartao = "min-w-0 rounded-2xl border border-border bg-card text-card-foreground shadow-[var(--sombra)]"
+
+export function Tile({ titulo, nota, dica, acao, className, semMargem, children }: { titulo?: React.ReactNode; nota?: React.ReactNode; dica?: string; acao?: React.ReactNode; className?: string; semMargem?: boolean; children?: React.ReactNode }) {
   return (
-    <section className={cn("relative flex min-w-0 flex-col overflow-hidden rounded-[26px] border border-border bg-card p-5 text-card-foreground", className)}>
+    <section className={cn(cartao, "relative flex flex-col overflow-hidden p-4", className)}>
       {(titulo || acao) && (
-        <header className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2", !semMargem && "mb-4")}>
-          <div className="min-w-0">{titulo && <h2 className="text-[13px] font-medium text-muted-foreground">{titulo}</h2>}{nota && <p className="mt-0.5 text-[12px] text-muted-foreground/80">{nota}</p>}</div>
+        <header className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2", !semMargem && "mb-3")}>
+          <div className="min-w-0">{titulo && <h2 className="text-[13px] font-semibold"><Dica texto={dica}>{titulo}</Dica></h2>}{nota && <p className="mt-0.5 text-[12px] text-muted-foreground">{nota}</p>}</div>
           {acao}
         </header>
       )}
@@ -57,12 +70,27 @@ export function Tile({ titulo, nota, acao, className, semMargem, children }: { t
   )
 }
 
+/** Risquinho no lugar de um número que não existe. */
+export const Risco = ({ texto = "Sem dados" }: { texto?: string }) => <span className="inline-block align-middle"><span aria-hidden className="block h-[2px] w-2.5 rounded-full bg-current opacity-70" /><span className="sr-only">{texto}</span></span>
+/** Diferença em porcentagem contra o período de comparação. */
+export function Delta({ agora, antes, menorMelhor }: { agora: number | null; antes?: number | null; menorMelhor?: boolean }) {
+  if (agora === null || antes === null || antes === undefined || !antes) return <span className="text-[12px] text-muted-foreground" title="Sem número anterior para comparar"><Risco texto="sem comparação" /></span>
+  const v = Math.round(((agora - antes) / antes) * 100), bom = menorMelhor ? v < 0 : v > 0, I = v < 0 ? ArrowDown : ArrowUp
+  return <span className={cn("inline-flex shrink-0 items-center gap-0.5 text-[12px] font-medium tabular-nums", !v ? "text-muted-foreground" : bom ? "text-verde" : "text-destructive")}>{!!v && <I className="size-3" strokeWidth={2.5} />}<span className="sr-only">{v > 0 ? "subiu" : v < 0 ? "caiu" : "igual,"} </span>{Math.abs(v).toLocaleString("pt-BR")}%</span>
+}
+/** Linha pequena, sem eixo, para o canto do cartão. */
+export function Faisca({ valores, className }: { valores: (number | null)[]; className?: string }) {
+  const v = valores.filter((x): x is number => x !== null); if (v.length < 2) return null
+  const alto = Math.max(1, ...v), n = valores.length - 1, d = v.map((y, i) => `${i ? "L" : "M"} ${((i / n) * 72).toFixed(1)} ${(22 - (y / alto) * 19).toFixed(1)}`).join(" ")
+  return <svg aria-hidden viewBox="0 0 72 24" className={cn("h-6 w-[72px] shrink-0 overflow-visible", className)}><path d={d} fill="none" stroke="var(--traco)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" /></svg>
+}
+
 export function Pills<T extends string | number>({ valor, opcoes, onChange, rotulo, className }: { valor: T; opcoes: readonly { id: T; nome: string; n?: number }[]; onChange: (v: T) => void; rotulo: string; className?: string }) {
   return (
-    <div role="radiogroup" aria-label={rotulo} className={cn("inline-flex max-w-full overflow-x-auto rounded-full border border-border p-0.5 [scrollbar-width:none]", className)}>
+    <div role="radiogroup" aria-label={rotulo} className={cn("inline-flex max-w-full overflow-x-auto rounded-full bg-muted p-0.5 [scrollbar-width:none]", className)}>
       {opcoes.map((o) => (
         <button key={o.id} type="button" role="radio" aria-checked={o.id === valor} onClick={() => onChange(o.id)}
-          className={cn("shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-2", o.id === valor ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
+          className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-2", o.id === valor ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/.14)]" : "text-muted-foreground hover:text-foreground")}>
           {o.nome}{o.n !== undefined && <span className="ml-1 tabular-nums opacity-60">{o.n}</span>}
         </button>
       ))}
@@ -70,22 +98,26 @@ export function Pills<T extends string | number>({ valor, opcoes, onChange, rotu
   )
 }
 
-const TONS = { verde: "bg-primary/15 text-primary", lilas: "bg-lilas/15 text-lilas", ambar: "bg-amber-400/15 text-amber-300", vermelho: "bg-destructive/15 text-destructive", neutro: "bg-muted text-muted-foreground" }
+const TONS = { verde: "bg-verde/12 text-verde", lilas: "bg-lilas/15 text-lilas", ambar: "bg-amber-400/15 text-amber-300", vermelho: "bg-destructive/15 text-destructive", neutro: "bg-muted text-muted-foreground" }
 export type Tom = keyof typeof TONS
-export const Selo = ({ tom = "neutro", className, children }: { tom?: Tom; className?: string; children: React.ReactNode }) => <span className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold", TONS[tom], className)}>{children}</span>
+export const Selo = ({ tom = "neutro", className, children }: { tom?: Tom; className?: string; children: React.ReactNode }) => <span className={cn("inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold", TONS[tom], className)}>{children}</span>
 
-/** Um número com rótulo. */
-export function Numero({ rotulo, valor, nota, tom, className, href }: { rotulo: string; valor: React.ReactNode; nota?: React.ReactNode; tom?: Tom; className?: string; href?: string }) {
-  const dentro = <>
-    <h2 className="text-[13px] font-medium text-muted-foreground">{rotulo}</h2>
-    <p className={cn("mt-4 break-words font-mono text-[20px] font-semibold leading-none tracking-[-0.05em] tabular-nums sm:text-[26px] sm:tracking-[-0.04em]", tom === "verde" && "text-primary", tom === "vermelho" && "text-destructive", tom === "ambar" && "text-amber-300")}>{valor}</p>
-    {nota && <p className="mt-2 text-[12px] text-muted-foreground">{nota}</p>}
-  </>
-  const cls = cn("block min-w-0 rounded-[26px] border border-border bg-card p-4 sm:p-5", className)
-  return href ? <Link data-numero href={href} className={cn(cls, "transition-colors hover:border-foreground/20")}>{dentro}</Link> : <section data-numero className={cls}>{dentro}</section>
+/** Um número com rótulo; aceita a linha pequena, a diferença e a explicação do número. */
+export function Numero({ rotulo, valor, nota, tom, className, href, serie, delta, dica }: { rotulo: string; valor: React.ReactNode; nota?: React.ReactNode; tom?: Tom; className?: string; href?: string; serie?: (number | null)[]; delta?: React.ReactNode; dica?: string }) {
+  return (
+    <section data-numero className={cn(cartao, "relative flex flex-col px-4 py-3.5", href && "transition-colors hover:bg-muted/40", className)}>
+      {href && <Link href={href} aria-label={`${rotulo}, abrir`} className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring" />}
+      <h2 className="text-[13px] font-semibold leading-snug"><Dica texto={dica}>{rotulo}</Dica></h2>
+      <div className="mt-1.5 flex items-end justify-between gap-2">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2"><span className={cn("break-words text-[17px] font-semibold leading-tight tracking-[-0.01em] tabular-nums", tom === "verde" && "text-verde", tom === "vermelho" && "text-destructive", tom === "ambar" && "text-amber-300")}>{valor}</span>{delta}</p>
+        {serie && <Faisca valores={serie} className="max-sm:hidden" />}
+      </div>
+      {nota && <p className="mt-1 text-[12px] text-muted-foreground">{nota}</p>}
+    </section>
+  )
 }
 
-export const Carregando = ({ altura = 160 }: { altura?: number }) => <div role="status" aria-label="Carregando" className="animate-pulse rounded-[26px] bg-muted/60" style={{ height: altura }} />
+export const Carregando = ({ altura = 160 }: { altura?: number }) => <div role="status" aria-label="Carregando" className="animate-pulse rounded-2xl border border-border bg-muted/60" style={{ height: altura }} />
 export const Girando = ({ className }: { className?: string }) => <Loader2 aria-hidden className={cn("size-4 animate-spin", className)} />
 export function Vazio({ icone: I, titulo, children }: { icone?: React.ElementType; titulo: string; children?: React.ReactNode }) {
   return (
@@ -109,7 +141,7 @@ export function Barras({ dados, unidade, altura = 64, cor = COR, inicio, fim, ro
           </span>
         ))}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">
+      <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span>{inicio ?? dados[0]?.nome}</span><span className="text-foreground">{em !== null ? `${dados[em].nome}, ${dados[em].n.toLocaleString("pt-BR")} ${unidade}` : rotulo}</span><span>{fim ?? dados.at(-1)?.nome}</span>
       </div>
     </div>
@@ -132,38 +164,72 @@ export function Medidor({ pct, children }: { pct: number; children: React.ReactN
   )
 }
 
-function suave(p: (readonly [number, number])[]) {
-  return p.map(([x, y], i) => { if (!i) return `M ${x.toFixed(1)} ${y.toFixed(1)}`; const [px, py] = p[i - 1], m = (px + x) / 2; return `C ${m.toFixed(1)} ${py.toFixed(1)}, ${m.toFixed(1)} ${y.toFixed(1)}, ${x.toFixed(1)} ${y.toFixed(1)}` }).join(" ")
+/** Marcas redondas do eixo: 0, meio e topo. */
+function marcasDe(maior: number, inteiro: boolean, vazio: number) {
+  if (maior <= 0) return [0, vazio / 2, vazio]
+  const bruto = maior / 2, p = Math.pow(10, Math.floor(Math.log10(bruto))), passo = Math.max(inteiro ? 1 : 0, [1, 2, 2.5, 5, 10].map((k) => k * p).find((k) => k >= bruto && (!inteiro || Number.isInteger(k)))!)
+  return maior <= passo ? [0, passo] : [0, passo, passo * 2]
 }
-/** Linha suave com área e uma segunda linha tracejada para comparar. */
-export function Area({ a, b, nomeA, nomeB, rotulos, altura = 220, formato = (v) => v.toLocaleString("pt-BR"), rodape }: { a: number[]; b?: number[]; nomeA: string; nomeB?: string; rotulos: string[]; altura?: number; formato?: (v: number) => string; rodape?: React.ReactNode }) {
-  const uid = React.useId().replace(/:/g, ""), [em, setEm] = React.useState<number | null>(null), montado = useMontado(), W = 640, H = 220
-  const alto = Math.max(1, ...a, ...(b || [])), y = (v: number) => H - 14 - (v / alto) * (H - 34), x = (i: number) => (a.length > 1 ? (i / (a.length - 1)) * W : W / 2)
-  const pa = a.map((v, i) => [x(i), y(v)] as const), pb = (b || []).map((v, i) => [x(i), y(v)] as const), la = suave(pa)
-  const i = Math.min(em ?? a.length - 1, a.length - 1), left = `${(pa[i]?.[0] || 0) / W * 100}%`, marcas = a.length <= 8 ? rotulos : rotulos.filter((_, k) => k % Math.ceil(a.length / 6) === 0)
+const curto = (v: number) => new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(v)
+type Serie = (number | null)[]
+const somar = (l: Serie) => l.reduce<number>((s, v) => s + (v || 0), 0)
+/** Linha do período, com a comparação tracejada, eixo, grade e legenda embaixo. Valor null é hora ou dia que ainda não chegou, ou sem dado. */
+export function Area({ a, b, nomeA, nomeB, rotulos, altura = 220, formato = (v) => Math.round(v).toLocaleString("pt-BR"), eixo = curto, total, rodape, semTotal, inteiro = true, vazio = 2 }: { /** topo do eixo quando não há nada */ vazio?: number; a: Serie; b?: Serie; nomeA: string; nomeB?: string; rotulos: string[]; altura?: number; formato?: (v: number) => string; eixo?: (v: number) => string; total?: React.ReactNode; rodape?: React.ReactNode; semTotal?: boolean; inteiro?: boolean }) {
+  const [em, setEm] = React.useState<number | null>(null), montado = useMontado(), n = Math.max(1, rotulos.length - 1)
+  const marcas = marcasDe(Math.max(0, ...a.map((v) => v || 0), ...(b || []).map((v) => v || 0)), inteiro, vazio), topo = marcas.at(-1)!, x = (i: number) => (i / n) * 100, y = (v: number) => 100 - (v / topo) * 100
+  // cada trecho com dado vira uma linha; um ponto sozinho aparece como bolinha
+  const trechos = (l: Serie) => { const r: number[][] = []; l.forEach((v, i) => { if (v === null) return; const u = r.at(-1); if (u && u.at(-1) === i - 1) u.push(i); else r.push([i]) }); return r }
+  const caminho = (l: Serie) => trechos(l).filter((t) => t.length > 1).map((t) => t.map((i, k) => `${k ? "L" : "M"} ${x(i).toFixed(2)} ${y(l[i]!).toFixed(2)}`).join(" ")).join(" "), sozinhos = (l: Serie) => trechos(l).filter((t) => t.length === 1).map((t) => t[0])
+  const cada = Math.max(1, Math.ceil(rotulos.length / 8)), vistas = rotulos.map((r, i) => ({ r, i })).filter(({ i }) => i === n || (i % cada === 0 && (!i || n - i >= cada * 0.75)))
+  const mover = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); setEm(Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) / r.width) * n)))) }
+  const va = em === null ? null : a[em] ?? null, vb = em === null || !b ? null : b[em] ?? null
   return (
-    <>
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-2">
-        <div><p className="flex items-center gap-2 text-[12px] text-muted-foreground"><span className="h-[3px] w-4 rounded-full bg-primary" aria-hidden />{nomeA}{em !== null && `, ${rotulos[i]}`}</p><p className="mt-1 font-mono text-[22px] font-semibold tabular-nums">{formato(em === null ? a.reduce((s, v) => s + v, 0) : a[i] || 0)}</p></div>
-        {b && <div><p className="flex items-center gap-2 text-[12px] text-muted-foreground"><span className="h-0 w-4 border-t-2 border-dashed border-muted-foreground" aria-hidden />{nomeB}</p><p className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-muted-foreground">{formato(em === null ? b.reduce((s, v) => s + v, 0) : b[i] || 0)}</p></div>}
-        {rodape && <div className="ml-auto">{rodape}</div>}
+    <div className="flex flex-1 flex-col">
+      {(!semTotal || rodape) && <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">{!semTotal && <p className="text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums">{total ?? formato(somar(a))}</p>}{rodape}</div>}
+      <div className="mt-4 grid flex-1 grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+        <div aria-hidden className="flex flex-col-reverse justify-between text-right text-[11px] tabular-nums text-muted-foreground" style={{ minHeight: altura }}>{marcas.map((m) => <span key={m} className="h-0 -translate-y-2 whitespace-nowrap leading-4">{eixo(m)}</span>)}</div>
+        <div className="relative touch-pan-y" role="img" aria-label={`${nomeA}: ${semTotal ? "" : formato(somar(a))}${b ? `. ${nomeB}: ${semTotal ? "" : formato(somar(b))}` : ""}`} onPointerMove={mover} onPointerDown={mover} onPointerLeave={() => setEm(null)}>
+          {marcas.map((m) => <span key={m} aria-hidden className="absolute inset-x-0 h-px bg-border" style={{ top: `${y(m)}%` }} />)}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden style={{ clipPath: montado ? "inset(-8px -8px -8px -8px)" : "inset(-8px 100% -8px -8px)", transition: `clip-path 900ms ${EASE}` }}>
+            {b && <path d={caminho(b)} fill="none" strokeWidth={1.75} strokeDasharray="1 4" strokeLinecap="round" vectorEffect="non-scaling-stroke" stroke="var(--traco-antes)" />}
+            <path d={caminho(a)} fill="none" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" stroke={COR} />
+          </svg>
+          {([[b || [], "bg-traco-antes"], [a, "bg-traco"]] as [Serie, string][]).flatMap(([l, c]) => sozinhos(l).map((i) => <span key={c + i} aria-hidden className={cn("absolute size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full", c)} style={{ left: `${x(i)}%`, top: `${y(l[i]!)}%` }} />))}
+          {em !== null && <>
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-foreground/25" style={{ left: `${x(em)}%` }} />
+            {([[vb, "bg-traco-antes"], [va, "bg-traco"]] as const).map(([v, c], k) => v !== null && <span key={k} aria-hidden className={cn("pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card", c)} style={{ left: `${x(em)}%`, top: `${y(v)}%` }} />)}
+            <div className="pointer-events-none absolute top-1 z-10 min-w-36 rounded-lg border border-border bg-popover px-3 py-2 text-[12px] shadow-lg" style={x(em) > 55 ? { right: `calc(${100 - x(em)}% + 12px)` } : { left: `calc(${x(em)}% + 12px)` }}>
+              <p className="mb-1 font-medium">{rotulos[em]}</p>
+              {([[nomeA, va, "bg-traco"], ...(b ? [[nomeB || "", vb, "bg-traco-antes"]] : [])] as [string, number | null, string][]).map(([nome, v, c]) => <p key={nome} className="flex items-center gap-2 whitespace-nowrap text-muted-foreground"><span className={cn("size-2 rounded-full", c)} />{nome}<span className="ml-auto pl-3 font-semibold tabular-nums text-foreground">{v === null ? "sem dado" : formato(v)}</span></p>)}
+            </div>
+          </>}
+        </div>
+        <span /><div className="relative mt-2 h-4 text-[11px] text-muted-foreground" aria-hidden>{vistas.map(({ r, i }, k) => <span key={i} className={cn("absolute whitespace-nowrap", k % 2 === 1 && vistas.length > 4 && "max-sm:hidden")} style={{ left: `${x(i)}%`, transform: `translateX(-${x(i)}%)` }}>{r}</span>)}</div>
       </div>
-      <div className="relative mt-4 flex-1 touch-pan-y" style={{ minHeight: altura }} role="img" aria-label={`${nomeA}: ${formato(a.reduce((s, v) => s + v, 0))}`} onPointerLeave={() => setEm(null)}
-        onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setEm(Math.max(0, Math.min(a.length - 1, Math.round(((e.clientX - r.left) / r.width) * (a.length - 1))))) }}>
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden>
-          <defs><linearGradient id={uid} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={COR} stopOpacity=".28" /><stop offset="1" stopColor={COR} stopOpacity="0" /></linearGradient></defs>
-          {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={0} x2={W} y1={H * f} y2={H * f} vectorEffect="non-scaling-stroke" strokeDasharray="1 5" stroke="var(--border)" />)}
-          <path d={`${la} L ${W} ${H} L 0 ${H} Z`} fill={`url(#${uid})`} style={{ opacity: montado ? 1 : 0, transition: "opacity 900ms ease 400ms" }} />
-          {b && <path d={suave(pb)} fill="none" strokeWidth={1.5} strokeDasharray="4 5" vectorEffect="non-scaling-stroke" stroke="var(--muted-foreground)" />}
-          <path key={a.length} d={la} fill="none" strokeWidth={2.5} strokeLinecap="round" vectorEffect="non-scaling-stroke" stroke={COR} />
-        </svg>
-        <span aria-hidden className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-border" style={{ left, opacity: em !== null ? 1 : 0 }} />
-        <span aria-hidden className="pointer-events-none absolute size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-primary" style={{ left, top: `${(pa[i]?.[1] || 0) / H * 100}%` }} />
-      </div>
-      <div className="mt-3 flex justify-between font-mono text-[11px] text-muted-foreground" aria-hidden>{marcas.map((r, k) => <span key={k}>{r}</span>)}</div>
-    </>
+      <div className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-[12px] text-muted-foreground"><span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-traco" aria-hidden />{nomeA}</span>{b && <span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-traco-antes" aria-hidden />{nomeB}</span>}</div>
+    </div>
   )
 }
+
+/** Tabela de detalhamento: nome com link, valor e a diferença. */
+export function Detalhe({ linhas }: { linhas: { nome: string; href?: string; valor: React.ReactNode; delta?: React.ReactNode; forte?: boolean }[] }) {
+  return (
+    <table className="-mx-1.5 w-[calc(100%+0.75rem)] text-[13px]"><thead className="sr-only"><tr><th>Item</th><th>Valor</th><th>Diferença</th></tr></thead><tbody>{linhas.map((l) => (
+      <tr key={l.nome} className="even:bg-muted/70 [&>*:first-child]:rounded-l-lg [&>*:last-child]:rounded-r-lg">
+        <th scope="row" className="px-1.5 py-[7px] text-left font-normal">{l.href ? <Link href={l.href} className={cn("text-elo hover:underline", l.forte && "font-semibold")}>{l.nome}</Link> : l.nome}</th>
+        <td className="px-1.5 text-right font-semibold tabular-nums">{l.valor}</td><td className="w-14 px-1.5 text-right">{l.delta ?? <Delta agora={null} />}</td>
+      </tr>))}</tbody></table>
+  )
+}
+/** Barras deitadas, com a diferença ao lado do número. */
+export function Deitadas({ itens, vazio = "Sem dados neste período" }: { itens: { nome: string; n: number; antes?: number | null; texto?: React.ReactNode; href?: string; cor?: string }[]; vazio?: string }) {
+  const montado = useMontado(), maior = Math.max(1, ...itens.map((i) => i.n))
+  if (!itens.some((i) => i.n)) return <SemDados>{vazio}</SemDados>
+  return <ul className="space-y-3.5">{itens.map((i) => (
+    <li key={i.nome} className="text-[13px]"><p className="flex items-baseline justify-between gap-3">{i.href ? <Link href={i.href} className="truncate text-elo hover:underline">{i.nome}</Link> : <span className="truncate">{i.nome}</span>}<span className="flex shrink-0 items-baseline gap-2"><b className="font-semibold tabular-nums">{i.texto ?? i.n.toLocaleString("pt-BR")}</b>{i.antes !== undefined && <Delta agora={i.n} antes={i.antes} />}</span></p>
+      <span aria-hidden className="mt-1.5 block h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full" style={{ width: montado ? `${(i.n / maior) * 100}%` : 0, background: i.cor || COR, transition: `width 800ms ${EASE}` }} /></span></li>))}</ul>
+}
+export const SemDados = ({ children = "Sem dados neste período" }: { children?: React.ReactNode }) => <p className="grid min-h-40 flex-1 place-items-center px-4 text-center text-[13px] text-muted-foreground">{children}</p>
 
 /** Barra única dividida em partes, com legenda. */
 export function Segmentos({ partes, formato = (v) => v.toLocaleString("pt-BR"), colunas = 2 }: { partes: { id: string; nome: string; n: number; cor: string; href?: string }[]; formato?: (v: number) => string; colunas?: 1 | 2 }) {
@@ -197,9 +263,9 @@ export function Tabela({ colunas, vazio, children }: { colunas: (string | null)[
   const tem = React.Children.toArray(children).length > 0
   if (!tem && vazio) return <Vazio titulo={vazio} />
   return (
-    <div className="-mx-5 overflow-x-auto px-5">
+    <div className="-mx-4 overflow-x-auto px-4">
       <table className="w-full min-w-[560px] text-[13px] [&_td]:border-t [&_td]:border-border [&_td]:py-2.5 [&_td]:pr-4 [&_td:last-child]:pr-0">
-        <thead><tr>{colunas.map((c, i) => <th key={i} className="whitespace-nowrap pb-2 pr-4 text-left text-[11px] font-medium text-muted-foreground last:pr-0">{c || <span className="sr-only">Ações</span>}</th>)}</tr></thead>
+        <thead><tr>{colunas.map((c, i) => <th key={i} className="whitespace-nowrap pb-2 pr-4 text-left text-[12px] font-medium text-muted-foreground last:pr-0">{c || <span className="sr-only">Ações</span>}</th>)}</tr></thead>
         <tbody>{children}</tbody>
       </table>
     </div>

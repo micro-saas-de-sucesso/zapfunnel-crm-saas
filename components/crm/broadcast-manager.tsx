@@ -46,13 +46,13 @@ export function BroadcastManager() {
         <button onClick={() => setNova(true)} className={botao}><Plus className="size-4" /> Nova campanha</button>
       </div>
       {!list ? <div className="grid place-items-center py-20"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-        : !list.length ? <p className="rounded-[26px] border border-dashed border-border py-16 text-center text-sm text-muted-foreground">Nenhuma campanha criada.</p>
+        : !list.length ? <p className="rounded-2xl border border-dashed border-border py-16 text-center text-sm text-muted-foreground">Nenhuma campanha criada.</p>
         : (
           <div className="grid gap-3 md:grid-cols-2">
             {list.map((b) => {
               const feito = b.sent_count + b.failed_count, retomar = b.status === "draft" && feito > 0
               return (
-                <article key={b.id} className="flex flex-col rounded-[26px] border border-border bg-card p-5">
+                <article key={b.id} className="flex flex-col rounded-2xl border border-border bg-card p-5">
                   <div className="flex items-start justify-between gap-3"><h2 className="min-w-0 truncate text-[15px] font-semibold tracking-tight">{b.name}</h2><span className={cn("shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold", STATUS[b.status][1])}>{retomar ? "Parada" : STATUS[b.status][0]}</span></div>
                   <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-muted-foreground">{b.message}</p>
                   <p className="mt-3 text-xs text-muted-foreground">{b.total} {b.total === 1 ? "contato" : "contatos"}, {b.audience?.all ? "base inteira" : (b.audience?.tags || []).join(", ")}{b.scheduled_at && b.status === "scheduled" ? `. Sai em ${new Date(b.scheduled_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}` : ""}</p>

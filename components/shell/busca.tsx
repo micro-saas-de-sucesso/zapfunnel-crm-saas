@@ -15,23 +15,28 @@ import { ADMIN, PAINEL } from "./menus"
 type Achado = { id: string; grupo: string; nome: string; nota: string; href: string; icone: React.ReactNode }
 const simples = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 
-/** Campo da barra. No celular vira um botão; nos dois casos abre a mesma janela. Atalho: Ctrl K ou Command K. */
+const ABRIR = "zf:busca"
+/** Botão de busca: campo na barra do lado (com texto) ou só a lupa. Abre a janela que está em <Busca />. */
+export function BotaoBusca({ campo, className }: { campo?: boolean; className?: string }) {
+  const [mac, setMac] = useState(false)
+  useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), [])
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(ABRIR))} aria-label="Buscar leads e contatos" title={campo ? undefined : "Buscar"} className={cn("flex h-9 items-center rounded-lg text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring", campo ? "w-full bg-white/12 hover:bg-white/16" : "w-10 justify-center hover:bg-white/10", className)}>
+      <span className="grid w-10 shrink-0 place-items-center"><Search className="size-4" /></span>{campo && <><span className="flex-1 truncate text-left">Buscar</span><kbd className="pr-3 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd></>}
+    </button>
+  )
+}
+/** A janela de busca, uma por tela. Atalho: Ctrl K ou Command K. */
 export function Busca() {
-  const [aberta, setAberta] = useState(false), [mac, setMac] = useState(false)
+  const [aberta, setAberta] = useState(false)
   useEffect(() => {
-    setMac(/Mac|iPhone|iPad/.test(navigator.platform))
+    const abrir = () => setAberta(true)
+    window.addEventListener(ABRIR, abrir)
     const f = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setAberta((v) => !v) } }
     document.addEventListener("keydown", f)
-    return () => document.removeEventListener("keydown", f)
+    return () => { document.removeEventListener("keydown", f); window.removeEventListener(ABRIR, abrir) }
   }, [])
-  return (
-    <>
-      <button onClick={() => setAberta(true)} aria-label="Buscar leads e contatos" className="flex size-9 shrink-0 items-center justify-center gap-2 rounded-full border border-border text-[13px] text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground lg:w-60 lg:justify-start lg:px-3.5">
-        <Search className="size-4 shrink-0" /><span className="hidden truncate lg:inline">Buscar leads e contatos</span><kbd className="ml-auto hidden rounded-md bg-muted px-1.5 py-0.5 font-mono text-[10px] lg:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
-      </button>
-      {aberta && <Janela onClose={() => setAberta(false)} />}
-    </>
-  )
+  return aberta ? <Janela onClose={() => setAberta(false)} /> : null
 }
 
 function Janela({ onClose }: { onClose: () => void }) {
@@ -75,7 +80,7 @@ function Janela({ onClose }: { onClose: () => void }) {
   }
   return (
     <dialog ref={ref} aria-label="Buscar" onCancel={(e) => { e.preventDefault(); onClose() }} onMouseDown={(e) => { if (e.target === ref.current) onClose() }}
-      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 border-border bg-card p-0 text-foreground backdrop:bg-black/60 sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[70vh] sm:max-w-xl sm:rounded-[26px] sm:border">
+      className="m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 border-border bg-card p-0 text-foreground backdrop:bg-black/60 sm:mx-auto sm:mt-[12vh] sm:h-auto sm:max-h-[70vh] sm:max-w-xl sm:rounded-2xl sm:border">
       <div className="flex h-full max-h-[inherit] flex-col">
         <div className="flex items-center gap-3 border-b border-border px-5 py-3">
           {buscando ? <Girando className="text-muted-foreground" /> : <Search className="size-4 shrink-0 text-muted-foreground" />}

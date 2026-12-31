@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from 'next'
 import { lerSeo, SITE } from '@/lib/seo'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
+import '@fontsource-variable/inter'
 import './globals.css'
 import { AuthProvider } from '@/contexts/auth-context'
 import { Moldura } from '@/components/shell/moldura'
@@ -33,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   colorScheme: 'dark light',
-  themeColor: '#0c0e14',
+  themeColor: '#0a0a0a',
 }
 
 export default function RootLayout({
@@ -44,7 +45,7 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className="dark"
+      className="painel"
       suppressHydrationWarning
     >
       <head><script dangerouslySetInnerHTML={{ __html: ANTES_DE_PINTAR }} /></head>

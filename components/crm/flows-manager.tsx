@@ -82,12 +82,12 @@ export function FlowsManager() {
         <button onClick={() => criar("Novo fluxo", [{ key: "start", type: "trigger", config: { keyword: "oi" }, x: 30, y: 140 }], [])} className={botao}><Plus className="size-4" /> Novo fluxo</button>
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        {MODELOS.map((t) => <button key={t.name} onClick={() => criar(t.name, t.nodes, t.edges)} className="rounded-[26px] border border-dashed border-border p-5 text-left transition-colors hover:border-foreground/30 hover:bg-card"><span className="block text-xs text-muted-foreground">Modelo</span><span className="mt-0.5 block text-sm font-semibold">{t.name}</span><span className="mt-1 block text-xs text-muted-foreground">{t.description}</span></button>)}
+        {MODELOS.map((t) => <button key={t.name} onClick={() => criar(t.name, t.nodes, t.edges)} className="rounded-2xl border border-dashed border-border p-5 text-left transition-colors hover:border-foreground/30 hover:bg-card"><span className="block text-xs text-muted-foreground">Modelo</span><span className="mt-0.5 block text-sm font-semibold">{t.name}</span><span className="mt-1 block text-xs text-muted-foreground">{t.description}</span></button>)}
       </div>
       {!flows ? <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-        : !flows.length ? <p className="rounded-[26px] border border-border bg-card py-12 text-center text-sm text-muted-foreground">Nenhum fluxo criado. Comece por um modelo acima.</p>
+        : !flows.length ? <p className="rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground">Nenhum fluxo criado. Comece por um modelo acima.</p>
         : (
-          <ul className="divide-y divide-border overflow-hidden rounded-[26px] border border-border bg-card">
+          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
             {flows.map((f) => (
               <li key={f.id} className="flex items-center gap-3 p-4">
                 <Chave ligada={ligado(f)} onChange={() => alternar(f)} rotulo={`Ligar ${f.name}`} />

@@ -1,13 +1,13 @@
 import { BarChart3, Boxes, CreditCard, Globe, ImageIcon, KanbanSquare, KeyRound, LayoutDashboard, Megaphone, MessageCircle, Plug, QrCode, ScrollText, Search, Server, Settings, Tag, UserRound, Users, Wallet, Workflow, Zap } from "lucide-react"
 import type { FeatureKey } from "@/hooks/use-plan"
 
-export type Item = { href: string; label: string; curto?: string; icon: typeof LayoutDashboard; feature?: FeatureKey; palavras?: string }
+export type Item = { href: string; label: string; curto?: string; icon: typeof LayoutDashboard; feature?: FeatureKey; palavras?: string; sub?: { href: string; label: string }[] }
 export type Grupo = { nome: string; itens: Item[] }
 
 export const PAINEL: Grupo[] = [
   { nome: "Atendimento", itens: [
     { href: "/dashboard", label: "Visão geral", curto: "Início", icon: LayoutDashboard, palavras: "dashboard painel" },
-    { href: "/inbox", label: "Conversas", icon: MessageCircle, palavras: "inbox mensagens chat arquivadas" },
+    { href: "/inbox", label: "Conversas", icon: MessageCircle, palavras: "inbox mensagens chat arquivadas", sub: [{ href: "/inbox?filtro=novas", label: "Não lidas" }, { href: "/inbox?filtro=favoritas", label: "Favoritas" }, { href: "/inbox?filtro=arquivadas", label: "Arquivadas" }] },
     { href: "/funil", label: "Funil de vendas", curto: "Funil", icon: KanbanSquare, palavras: "kanban leads" },
     { href: "/contatos", label: "Contatos", icon: Users, palavras: "clientes etiquetas bloqueados" },
   ] },
@@ -15,7 +15,7 @@ export const PAINEL: Grupo[] = [
     { href: "/broadcast", label: "Campanhas", icon: Megaphone, feature: "automations", palavras: "disparo envio massa" },
     { href: "/flows", label: "Fluxos", icon: Workflow, feature: "automations", palavras: "robô chatbot" },
     { href: "/automacoes", label: "Automações", icon: Zap, feature: "automations", palavras: "regras n8n" },
-    { href: "/relatorios", label: "Relatórios", icon: BarChart3, feature: "realTimeMetrics", palavras: "métricas números csv" },
+    { href: "/relatorios", label: "Relatórios", icon: BarChart3, feature: "realTimeMetrics", palavras: "métricas números csv", sub: [{ href: "/relatorios?aba=atendimento", label: "Atendimento" }, { href: "/relatorios?aba=vendas", label: "Vendas" }, { href: "/relatorios?aba=contatos", label: "Contatos" }, { href: "/relatorios?aba=campanhas", label: "Campanhas" }] },
   ] },
   { nome: "Conta", itens: [
     { href: "/conectar", label: "Conectar WhatsApp", icon: QrCode, palavras: "qr code número aparelho privacidade" },
@@ -42,4 +42,6 @@ export const ADMIN: Grupo[] = [
     { href: "/admin/sistema", label: "API e backup", icon: KeyRound, palavras: "chaves cópia" },
   ] },
 ]
+/** Vai para o pé da barra, junto da conta. */
+export const NO_PE = "/configuracoes"
 export const ativo = (href: string, caminho: string) => (["/admin", "/dashboard"].includes(href) ? caminho === href : caminho === href || caminho.startsWith(`${href}/`))

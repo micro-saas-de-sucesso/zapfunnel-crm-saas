@@ -49,6 +49,9 @@ export function Inbox() {
     if (r?.ok) { const d = await r.json(); if (qual.current !== f) return; setConvs(d.conversations || []); setLido(d.aparelho_lido || null); if (f !== "arquivadas") setNoArquivo(d.arquivadas || 0); setFalhou(false) } else setFalhou(true)
   }, [])
   const { numeros, andamento, sincronizar } = useSincronia(listar)
+  // os subitens do menu abrem a tela já filtrada
+  const filtroPedido = params.get("filtro")
+  useEffect(() => { if (["novas", "favoritas", "arquivadas"].includes(filtroPedido || "")) setFiltro(filtroPedido as Filtro) }, [filtroPedido])
   useEffect(() => { const antes = qual.current; qual.current = filtro; setGeral(null); if ((antes === "arquivadas") !== (filtro === "arquivadas")) setConvs(null); listar() }, [filtro, listar])
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) listar() }, 10000); return () => clearInterval(t) }, [listar])
 
@@ -232,7 +235,7 @@ export function Inbox() {
   const pessoa = det?.contato || convs?.find((c) => c.id === aberta)?.contact, conectado = !numeros || numeros.some((n) => n.status === "connected"), botaoTopo = "grid size-9 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
 
   return (
-    <div className="relative flex h-full overflow-hidden border-border bg-card md:rounded-[26px] md:border">
+    <div className="relative flex h-full overflow-hidden border-border bg-card md:border-t">
       <div className={cn("w-full shrink-0 flex-col border-border md:flex md:w-[300px] md:border-r lg:w-[340px]", aberta ? "hidden" : "flex")}>
         <div className="space-y-3 p-4 pb-3">
           <div className="flex items-center gap-1">
@@ -272,7 +275,7 @@ export function Inbox() {
       <div className={cn("papel relative min-w-0 flex-1 flex-col md:flex", aberta ? "flex" : "hidden")}
         onDragOver={(e) => { if (aberta && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setSobre(true) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false) }}
         onDrop={(e) => { if (!aberta) return; e.preventDefault(); setSobre(false); const f = e.dataTransfer.files[0]; if (f && f.size > 4 * 1024 * 1024) toast.error("O arquivo passa de 4 MB."); else if (f) setArquivo(f) }}>
-        {!aberta ? <div className="grid h-full place-items-center p-6"><div className="flex flex-wrap justify-center gap-3">{([[MessageSquarePlus, "Nova conversa", () => setNova("conversa")], [UsersRound, "Novo grupo", () => setNova("grupo")], [CircleDashed, "Publicar status", () => setNova("status")]] as const).map(([I, nome, f]) => <button key={nome} type="button" onClick={f} className="flex w-32 flex-col items-center gap-3 rounded-[22px] bg-[var(--wa-entra)] px-3 py-5 text-[13px] text-muted-foreground transition hover:text-foreground"><I className="size-6" />{nome}</button>)}</div></div> : (
+        {!aberta ? <div className="grid h-full place-items-center p-6"><div className="flex flex-wrap justify-center gap-3">{([[MessageSquarePlus, "Nova conversa", () => setNova("conversa")], [UsersRound, "Novo grupo", () => setNova("grupo")], [CircleDashed, "Publicar status", () => setNova("status")]] as const).map(([I, nome, f]) => <button key={nome} type="button" onClick={f} className="flex w-32 flex-col items-center gap-3 rounded-2xl bg-[var(--wa-entra)] px-3 py-5 text-[13px] text-muted-foreground transition hover:text-foreground"><I className="size-6" />{nome}</button>)}</div></div> : (
           <>
             <div className="flex items-center gap-2 bg-[var(--wa-barra)] px-3 py-2.5 md:px-4">
               <button onClick={fechar} aria-label="Voltar para a lista" className={cn(botaoTopo, "md:hidden")}><ArrowLeft className="size-5" /></button>
@@ -302,7 +305,7 @@ export function Inbox() {
             {longe && <button onClick={() => { colado.current = true; caixa.current?.scrollTo({ top: caixa.current.scrollHeight, behavior: "smooth" }) }} aria-label="Ir para o fim" className="absolute bottom-24 right-5 grid size-10 place-items-center rounded-full bg-[var(--wa-entra)] shadow-xl"><ArrowDown className="size-4" /></button>}
             {det?.bloqueado ? <p className="flex items-center justify-center gap-2 bg-[var(--wa-barra)] px-4 py-4 text-center text-[13px] text-muted-foreground"><Ban className="size-4 shrink-0" /> Você bloqueou este contato. Para voltar a conversar, desbloqueie nos dados do contato.</p> : <Escrever onEditarUltima={() => { const m = [...(msgs || [])].reverse().find((x) => x.direction === "out" && !x.deleted); if (m && editavel(m) && noPrazo(m)) { setCitada(null); setEditando(m) } else toast.message("Só dá para editar o seu último texto até 15 minutos depois do envio.") }} conversa={aberta} editando={editando} citada={citada} onCancelar={() => { setEditando(null); setCitada(null) }} onEnviar={enviar} onEspecial={especial} participantes={marcaveis} arquivo={arquivo} setArquivo={setArquivo} />}
             </div>
-            {sobre && <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-[22px] border-2 border-dashed border-primary bg-background/85 text-sm font-medium">Solte para anexar</div>}
+            {sobre && <div className="pointer-events-none absolute inset-3 z-10 grid place-items-center rounded-2xl border-2 border-dashed border-primary bg-background/85 text-sm font-medium">Solte para anexar</div>}
           </>
         )}
       </div>
