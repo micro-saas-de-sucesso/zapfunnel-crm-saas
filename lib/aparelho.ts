@@ -4,9 +4,11 @@ import { canalDe, ehGrupo, ehLid, fotoVencida, garantirContato, variantes } from
 import { getProfileSettings, saveProfileSettings } from "@/lib/integrations"
 import { sessaoAtiva, sessaoDe, type Sessao } from "@/lib/motor"
 
+import { arrumarContatos, type Feito } from "@/lib/unir"
+
 type Db = any
 /** Fixar, silenciar, favoritar, limpar e arquivar de propósito ficam nas preferências da conta, por conversa. */
-export type Pref = { fixa?: string; muda?: string; favorita?: 1; limpa?: string; arq?: 1 }
+export type Pref = { fixa?: string; muda?: string; favorita?: 1; limpa?: string; arq?: 1; apagada?: string }
 export const prefsDe = async (userId: string) => ((await getProfileSettings(userId)).settings.conversas || {}) as Record<string, Pref>
 export async function mudarPref(userId: string, id: string, muda: Pref) {
   const todas = await prefsDe(userId), nova = JSON.parse(JSON.stringify({ ...todas[id], ...muda }))
@@ -48,17 +50,20 @@ export async function conferirRecibos(db: Db, userId: string, convId: string, wa
 export async function espelharEstado(db: Db, userId: string, s: Sessao): Promise<boolean> {
   const e = await evoEstado(s.creds, s.instance)
   if (!e) return false
-  const idDe = async (jid: string, criar: boolean) => {
+  const idDe = async (jid: string) => {
     const n = jid.split("@")[0].split(":")[0], chaves = ehGrupo(jid) || ehLid(jid) ? [jid] : variantes(n)
     const { data } = await db.from("contacts").select("id").eq("user_id", userId).or(chaves.flatMap((c) => [`wa_id.eq."${c}"`, ...(ehGrupo(jid) || ehLid(jid) ? [] : [`phone.eq."${c}"`])]).join(",")).limit(1)
-    if (data?.[0] || !criar) return data?.[0]?.id as string | undefined
-    return (await garantirContato(db, userId, { wa: ehLid(jid) ? jid : n, phone: ehLid(jid) ? null : n }))?.contato.id
+    return data?.[0]?.id as string | undefined
   }
-  const { settings } = await getProfileSettings(userId), prefs = (settings.conversas || {}) as Record<string, Pref>, antes = new Set((settings.arquivadas_zap as string[]) || [])
+  const { settings } = await getProfileSettings(userId), prefs = (settings.conversas || {}) as Record<string, Pref>, foto = new Map(Object.entries(prefs).map(([k, v]) => [k, JSON.stringify(v)]))
+  // primeiro junta quem está repetido: o que vem depois já acha a pessoa certa
+  const feito: Feito | null = await arrumarContatos(db, userId, e, prefs).catch((x) => { console.error("arrumar contatos", x?.message); return null })
+  if (feito && (feito.unidos || feito.vazios || feito.escondidas || feito.mensagens)) console.log("contatos arrumados", JSON.stringify(feito))
+  const antes = new Set((settings.arquivadas_zap as string[]) || [])
   const agora = new Set<string>(), bloqueados: string[] = []
   let grupos: Grupo[] | null = null, criadas = 0
   for (const jid of e.arquivadas.slice(0, 500)) {
-    let c = await idDe(jid, false), conv = c ? (await db.from("conversations").select("id,status").eq("user_id", userId).eq("contact_id", c).order("last_message_at", { ascending: false }).limit(1)).data?.[0] : null
+    let c = await idDe(jid), conv = c ? (await db.from("conversations").select("id,status").eq("user_id", userId).eq("contact_id", c).order("last_message_at", { ascending: false }).limit(1)).data?.[0] : null
     // arquivada antes de conectar e sem mensagem no servidor: entra vazia, para a lista ficar igual à do celular
     if (!conv && ehGrupo(jid) && criadas++ < 60) {
       grupos ||= await evoGrupos(s.creds, s.instance)
@@ -72,9 +77,28 @@ export async function espelharEstado(db: Db, userId: string, s: Sessao): Promise
     if (!antes.has(conv.id)) { prefs[conv.id] = { ...prefs[conv.id], arq: 1 }; if (conv.status !== "archived") await db.from("conversations").update({ status: "archived" }).eq("id", conv.id).eq("user_id", userId) }
   }
   for (const id of antes) if (!agora.has(id)) { if (prefs[id]) delete prefs[id].arq; await db.from("conversations").update({ status: "open" }).eq("id", id).eq("user_id", userId).eq("status", "archived") }
-  for (const jid of e.bloqueados.slice(0, 500)) { const c = await idDe(jid, true); if (c) bloqueados.push(c) }
-  await saveProfileSettings(userId, { conversas: prefs, arquivadas_zap: [...agora], bloqueados: [...new Set(bloqueados)], aparelho_lido: new Date().toISOString() })
+  // quem está bloqueado e não é contato daqui não vira contato: antes, cada código criava um cadastro sem nome
+  const todos = e.bloqueados.slice(0, 500)
+  for (let i = 0; i < todos.length; i += 12) for (const c of await Promise.all(todos.slice(i, i + 12).map((jid) => idDe(jid)))) if (c) bloqueados.push(c)
+  // a pessoa pode ter fixado ou silenciado uma conversa enquanto isto rodava: só entra o que mudou aqui
+  const atuais = await prefsDe(userId)
+  for (const id of new Set([...foto.keys(), ...Object.keys(prefs)])) if (JSON.stringify(prefs[id]) !== foto.get(id)) { if (prefs[id]) atuais[id] = foto.has(id) ? { ...atuais[id], ...prefs[id], arq: prefs[id].arq } : { ...prefs[id], ...atuais[id] }; else delete atuais[id] }
+  await saveProfileSettings(userId, { conversas: atuais, arquivadas_zap: [...agora], bloqueados: [...new Set(bloqueados)], aparelho_lido: new Date().toISOString() })
   return true
+}
+
+/** Pelo relógio: a cada dez minutos confere o que foi arquivado, bloqueado ou apagado no celular. */
+export async function espelharPendentes(db: Db, prazoMs: number): Promise<number> {
+  const fim = Date.now() + prazoMs
+  let n = 0
+  const { data } = await db.from("wa_connections").select("id,user_id,session,connected_at").eq("status", "connected").order("connected_at", { ascending: false }).limit(300)
+  for (const c of data || []) {
+    if (n >= 2 || fim - Date.now() < 12000) break
+    const s = sessaoDe(c), lido = (await getProfileSettings(c.user_id)).settings.aparelho_lido as string | undefined
+    if (!s || c.session?.sync?.estado === "andando" || (lido && Date.now() - new Date(lido).getTime() < 600000)) continue
+    if (await espelharEstado(db, c.user_id, s).catch((e) => { console.error("espelhar", e?.message); return false })) n++
+  }
+  return n
 }
 
 // ── Perfil de quem conectou ──────────────────────────────────────────────────

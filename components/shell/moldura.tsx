@@ -3,9 +3,8 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ArrowLeft, ChevronRight, MonitorDown, PanelLeft, PanelLeftClose, Plus } from "lucide-react"
+import { ArrowLeft, ChevronRight, MonitorDown, PanelLeft, PanelLeftClose, Plus, Smartphone } from "lucide-react"
 import { Marca } from "@/components/brand/logo"
-import { Foto } from "@/components/crm/foto"
 import { PlanBadge } from "@/components/crm/plan-gate"
 import { useAuth } from "@/contexts/auth-context"
 import { useAvisos } from "@/hooks/use-avisos"
@@ -67,7 +66,7 @@ function Menu({ caminho, admin }: { caminho: string; admin: boolean }) {
       <nav aria-label="Menu principal" className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 pb-6 [mask-image:linear-gradient(#000_calc(100%-24px),transparent)] [scrollbar-width:none]">
         {grupos.map((g, i) => <Grupo key={g.nome} nome={g.nome} primeiro={!i} aberto={aberto} some={some}>{g.itens.filter((x) => x.href !== NO_PE).map((x) => <Entrada key={x.href} x={x} />)}</Grupo>)}
         {!admin && numeros.length > 0 && <Grupo nome="Números" href="/conectar" aberto={aberto} some={some}>{numeros.slice(0, 5).map((n) => { const ligado = n.status === "connected", nome = n.nome || n.label || "WhatsApp"; return (
-          <li key={n.id}><Link href="/conectar" aria-label={`${nome}, ${ligado ? "conectado" : "desconectado"}`} title={aberto ? telefone(n.phone) || undefined : nome} className={cn(linha, "hover:bg-white/10")}><span className={lugar}><Foto nome={nome} url={n.foto} tamanho={20} /><span className={cn("absolute bottom-[-2px] right-[7px] size-2 rounded-full ring-2 ring-background", ligado ? "bg-verde" : "bg-amber-400")} /></span><span className={cn(some, "flex-1 truncate pr-2")}>{nome}{!ligado && <span className="text-muted-foreground">, desligado</span>}</span></Link></li>) })}</Grupo>}
+          <li key={n.id}><Link href="/conectar" aria-label={`${nome}, ${ligado ? "conectado" : "desconectado"}`} title={aberto ? telefone(n.phone) || undefined : nome} className={cn(linha, "hover:bg-white/10")}><span className={lugar}><Smartphone className="size-4 text-muted-foreground" /><span className={cn("absolute bottom-0 right-[9px] size-2 rounded-full ring-2 ring-background", ligado ? "bg-verde" : "bg-amber-400")} /></span><span className={cn(some, "flex-1 truncate pr-2")}>{nome}{!ligado && <span className="text-muted-foreground">, desligado</span>}</span></Link></li>) })}</Grupo>}
       </nav>
       <div className="shrink-0 space-y-0.5 px-2.5 pb-3 pt-2">
         <InstalarApp>{(abrir) => <button type="button" onClick={abrir} aria-label="Instalar o aplicativo" title={aberto ? undefined : "Instalar o aplicativo"} className={cn(linha, "w-full text-left hover:bg-white/10")}><span className={lugar}><MonitorDown className="size-4 text-muted-foreground" /></span><span className={cn(some, "flex-1 truncate")}>Instalar o aplicativo</span></button>}</InstalarApp>

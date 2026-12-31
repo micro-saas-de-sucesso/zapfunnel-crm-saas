@@ -1,5 +1,6 @@
 // Evolution API: o servidor que fala com o WhatsApp. Uma instância por número conectado.
 import { destino, ehGrupo, extraDe, fotoVencida, jidDe, statusDe, textoDe, type Extra } from "@/lib/wa-contatos"
+import type { Celular } from "@/lib/unir"
 
 export type EvoCreds = { url: string; key: string }
 
@@ -214,10 +215,10 @@ export async function evoArquivar(creds: EvoCreds, instancia: string, wa: string
   return (await chamar(creds, "POST", "chat/archiveChat", instancia, { lastMessage: { key: { id: m.key.id, fromMe: !!m.key.fromMe, remoteJid: m.key.remoteJid, ...(m.key.participant ? { participant: m.key.participant } : {}) }, messageTimestamp: Math.floor(Number(m.messageTimestamp)) || Math.floor(Date.now() / 1000) }, archive: sim }, 15000)).ok
 }
 
-/** O que já está arquivado e bloqueado no celular. Só existe com o complemento do servidor (servidor/evolution); sem ele, nulo. */
-export async function evoEstado(creds: EvoCreds, instancia: string): Promise<{ arquivadas: string[]; bloqueados: string[] } | null> {
+/** O que está arquivado, bloqueado e apagado no celular, e o telefone de cada código "@lid". Só existe com o complemento do servidor (servidor/evolution); sem ele, nulo. */
+export async function evoEstado(creds: EvoCreds, instancia: string): Promise<({ arquivadas: string[]; bloqueados: string[] } & Celular) | null> {
   const r = await chamar(creds, "GET", "chat/fetchPrivacySettings", instancia, undefined, 30000), z = r.d?.zapfunnel
-  return r.ok && Array.isArray(z?.arquivadas) && Array.isArray(z?.bloqueados) ? { arquivadas: z.arquivadas.map(String), bloqueados: z.bloqueados.map(String) } : null
+  return r.ok && Array.isArray(z?.arquivadas) && Array.isArray(z?.bloqueados) ? { arquivadas: z.arquivadas.map(String), bloqueados: z.bloqueados.map(String), lids: z.lids || {}, apagadas: z.apagadas || {}, limpas: z.limpas || {}, mensagensApagadas: Array.isArray(z.mensagensApagadas) ? z.mensagensApagadas.map(String) : [] } : null
 }
 
 // ── Ajustes do aparelho ──────────────────────────────────────────────────────

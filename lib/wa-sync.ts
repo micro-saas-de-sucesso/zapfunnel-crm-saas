@@ -43,7 +43,7 @@ async function trazerContatos(db: Db, userId: string, s: Sessao): Promise<Map<st
     if (ehLid(c.jid)) continue
     const n = digitos(c.jid.split("@")[0].split(":")[0]), foto = c.foto && !fotoVencida(c.foto) ? c.foto : null
     const ja = variantes(n).map((v) => porNumero.get(v)).find(Boolean)
-    if (!ja) { if (n.length >= 8 && n.length <= 15) novos.set(n, { user_id: userId, wa_id: n, phone: n, name: semNome(c.nome) ? n : c.nome.slice(0, 120), avatar_url: foto }); continue }
+    if (!ja) { if (n.length >= 8 && n.length <= 13) novos.set(n, { user_id: userId, wa_id: n, phone: n, name: semNome(c.nome) ? n : c.nome.slice(0, 120), avatar_url: foto }); continue }
     const nome = semNome(ja.name) && !semNome(c.nome) ? c.nome.slice(0, 120) : ja.name
     const avatar = foto && (!ja.avatar_url || fotoVencida(ja.avatar_url)) ? foto : ja.avatar_url
     if (nome !== ja.name || avatar !== ja.avatar_url) mudados.set(ja.id, { user_id: userId, wa_id: ja.wa_id, phone: ja.phone, name: nome, avatar_url: avatar })

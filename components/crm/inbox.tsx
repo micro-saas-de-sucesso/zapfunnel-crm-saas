@@ -55,6 +55,16 @@ export function Inbox() {
   useEffect(() => { const antes = qual.current; qual.current = filtro; setGeral(null); if ((antes === "arquivadas") !== (filtro === "arquivadas")) setConvs(null); listar() }, [filtro, listar])
   useEffect(() => { const t = setInterval(() => { if (!document.hidden) listar() }, 10000); return () => clearInterval(t) }, [listar])
 
+  // o que foi apagado, arquivado ou bloqueado no celular aparece aqui sem precisar pedir
+  const ligado = numeros?.find((x) => x.status === "connected")?.id
+  useEffect(() => {
+    if (!ligado) return
+    let vale = true
+    const conferir = async () => { if (document.hidden) return; const d = await mandarJson("/api/whatsapp/aparelho", { id: ligado, acao: "conferir" }, "PATCH").catch(() => null); if (vale && d?.leu) listar() }
+    conferir(); const t = setInterval(conferir, 180000)
+    return () => { vale = false; clearInterval(t) }
+  }, [ligado, listar])
+
   convsRef.current = convs || []
   // com texto na busca, procura também dentro das mensagens
   useEffect(() => {
@@ -227,7 +237,7 @@ export function Inbox() {
   async function conferirCelular() {
     const n = numeros?.find((x) => x.status === "connected")
     if (!n) return toast.error("Nenhum número conectado.")
-    try { const d = await mandarJson("/api/whatsapp/aparelho", { id: n.id, acao: "conferir" }, "PATCH"); if (d.leu) toast.success("Arquivadas e bloqueados conferidos no celular."); else toast.message("O servidor do WhatsApp ainda não entrega as arquivadas do celular.", { description: "Arquive por aqui: a mudança vale nos dois." }); listar() } catch (e: any) { toast.error(e.message) }
+    try { const d = await mandarJson("/api/whatsapp/aparelho", { id: n.id, acao: "conferir" }, "PATCH"); if (d.leu) toast.success("Arquivadas, apagadas e bloqueados conferidos no celular."); else toast.message("O servidor do WhatsApp ainda não entrega as arquivadas do celular.", { description: "Arquive por aqui: a mudança vale nos dois." }); listar() } catch (e: any) { toast.error(e.message) }
   }
   const dadosGrupo = aberta ? grupos[aberta] : undefined, membros = dadosGrupo && dadosGrupo !== "erro" ? dadosGrupo.participantes : undefined
   const nomes = useMemo(() => { if (!ehGrupo) return undefined; const n = new Map<string, string>(); for (const m of msgs || []) if (m.extra?.p && m.extra.n) n.set(m.extra.p.split("@")[0], m.extra.n); for (const p of membros || []) { const v = p.eu ? "Você" : p.nome; if (v) { n.set(p.id.split("@")[0], v); if (p.fone) n.set(p.fone, v) } } return n }, [ehGrupo, msgs, membros])

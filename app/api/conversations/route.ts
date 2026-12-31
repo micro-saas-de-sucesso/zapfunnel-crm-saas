@@ -7,6 +7,7 @@ import { canalDe, ehGrupo, separar } from "@/lib/wa-contatos"
 import { conferirRecibos, mudarPref, prefsDe, type Pref } from "@/lib/aparelho"
 import { getProfileSettings } from "@/lib/integrations"
 import { gravarMensagens } from "@/lib/wa-sync"
+import { apagadaNoCelular } from "@/lib/unir"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 45
@@ -52,7 +53,7 @@ export async function GET(req: Request) {
       db.from("wa_connections").select("id,label,phone,status,session").eq("user_id", user.id).in("status", ["connected", "disconnected"]).order("connected_at", { ascending: false }), prefsDe(user.id),
     ])
     // o sino é para clientes: grupos e conversas silenciadas só mostram o número na lista
-    const esperando = (todas || []).filter((c: any) => !ehGrupo(c.contact?.wa_id) && !estaMuda(prefs[c.id]))
+    const esperando = (todas || []).filter((c: any) => !ehGrupo(c.contact?.wa_id) && !estaMuda(prefs[c.id]) && !apagadaNoCelular(prefs[c.id], c.last_message_at))
     const numeros = (ligacoes || []).map(({ session, ...n }: any) => ({ ...n, nome: session?.aparelho?.nome || "", foto: session?.aparelho?.foto || "" }))
     return NextResponse.json({ nao_lidas: esperando.reduce((s: number, c: any) => s + c.unread, 0), conversas: esperando.length, itens: esperando.slice(0, 12).map((c: any) => ({ ...c, last_message: separar(c.last_message).texto })), caidas: numeros.filter((n) => n.status === "disconnected"), numeros })
   }
@@ -122,9 +123,9 @@ export async function GET(req: Request) {
     if (lote.length) for (const m of (await db.from("messages").select("conversation_id,status").eq("user_id", user.id).eq("direction", "out").in("created_at", lote)).data || []) recibos.set(m.conversation_id, m.status)
   }))
   // arquivada de propósito é diferente da que saiu da lista por ser de uma conexão antiga
-  const deProposito = Object.entries(prefs).filter(([, v]) => v.arq).map(([k]) => k)
+  const deProposito = Object.entries(prefs).filter(([, v]) => v.arq && !v.apagada).map(([k]) => k)
   const { count } = deProposito.length && !p.get("arquivadas") ? await db.from("conversations").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "archived").in("id", deProposito.slice(0, 200)) : { count: 0 }
-  return NextResponse.json({ arquivadas: count || 0, aparelho_lido: settings.aparelho_lido || null, conversations: (data || []).map(({ typing_until, ...c }: any) => ({ ...c, bloqueado: bloqueados.has(c.contact?.id), antiga: c.status === "archived" && !prefs[c.id]?.arq, last_message: (prefs[c.id]?.limpa || "") >= c.last_message_at ? "" : separar(c.last_message).texto, grupo: ehGrupo(c.contact?.wa_id), recibo: recibos.get(c.id) || null,
+  return NextResponse.json({ arquivadas: count || 0, aparelho_lido: settings.aparelho_lido || null, conversations: (data || []).filter((c: any) => !apagadaNoCelular(prefs[c.id], c.last_message_at)).map(({ typing_until, ...c }: any) => ({ ...c, bloqueado: bloqueados.has(c.contact?.id), antiga: c.status === "archived" && !prefs[c.id]?.arq, last_message: (prefs[c.id]?.limpa || "") >= c.last_message_at ? "" : separar(c.last_message).texto, grupo: ehGrupo(c.contact?.wa_id), recibo: recibos.get(c.id) || null,
     fixa: !!prefs[c.id]?.fixa, muda: estaMuda(prefs[c.id]), favorita: !!prefs[c.id]?.favorita, digitando: !!typing_until && new Date(typing_until) > new Date() })) })
 }
 
