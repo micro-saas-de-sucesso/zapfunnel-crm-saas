@@ -1,5 +1,5 @@
 set -e
-T=~/.cache/zf-teste/app; O=~/.cache/zf-build; mkdir -p $T
+T=${ZFT:-~/.cache/zf-teste}/app; O=${ZFO:-~/.cache/zf-build}; mkdir -p $T
 rsync -a --delete --exclude .git --exclude .next --exclude node_modules --exclude '._*' --exclude '.env*' $O/ $T/
 rm -rf $T/node_modules; cp -cR $O/node_modules $T/node_modules
 cd $T

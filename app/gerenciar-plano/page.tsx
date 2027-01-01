@@ -8,7 +8,8 @@ import { Check, CreditCard, FileText, Loader2, Minus, ShieldCheck } from "lucide
 import { AppShell } from "@/components/crm/app-shell"
 import { useAuth, authFetch } from "@/contexts/auth-context"
 import { botao, botaoLeve, campo } from "@/components/crm/janela"
-import { Carregando, Pills, Selo, Tile } from "@/components/ui/bento"
+import { Carregando, Numero, Pills, Risco, Selo, Tile } from "@/components/ui/bento"
+import { Faixa, FaixaVazia } from "@/components/crm/topo"
 import { numero, reais } from "@/lib/formato"
 import { cn } from "@/lib/utils"
 
@@ -61,21 +62,28 @@ export default function GerenciarPlanoPage() {
   }
 
   const nomePlano = isAdmin ? "Enterprise" : trialActive ? "Teste Pro" : sub?.plan?.name || "Inicial"
+  const vence = isAdmin ? null : trialActive ? sub?.trial_ends_at : isPaid ? sub?.subscription?.current_period_end : null, perto = uso?.uso.filter((u) => u.limite > 0).sort((a, b) => b.n / b.limite - a.n / a.limite)[0]
+  const faltam = (d: string) => { const n = Math.ceil((+new Date(d) - Date.now()) / 86400000); return n < 0 ? "já passou" : n === 0 ? "é hoje" : n === 1 ? "falta 1 dia" : `faltam ${n} dias` }
   return (
     <AppShell title="Plano e uso" subtitle="Quanto você já usa, os planos e as faturas">
       <div className="space-y-3">
         {notice && <p role="status" className="rounded-2xl bg-primary/10 px-4 py-3 text-sm text-primary">{notice}</p>}
-        <section className="flex flex-wrap items-end justify-between gap-6 rounded-2xl border border-border bg-card p-4 shadow-[var(--sombra)]">
-          <div><p className="text-[13px] font-semibold">Seu plano</p><p className="mt-2 text-[28px] font-semibold leading-none tracking-[-0.03em]">{nomePlano}</p>
-            <p className="mt-3 text-[13px] text-muted-foreground">{isAdmin ? "Conta de administrador, com tudo liberado." : trialActive ? `Teste gratuito com os recursos do Pro${sub?.trial_ends_at ? `, até ${new Date(sub.trial_ends_at).toLocaleDateString("pt-BR")}` : ""}.` : isPaid ? `Assinatura ${sub?.subscription?.cycle === "year" ? "anual" : "mensal"} ativa${sub?.subscription?.current_period_end ? `, ${sub.subscription.cancel_at_period_end ? "termina" : "renova"} em ${new Date(sub.subscription.current_period_end).toLocaleDateString("pt-BR")}` : ""}.` : "Plano gratuito, com menos recursos."}</p>
-            {refundUntil && new Date(refundUntil) > new Date() && <p className="mt-2 flex items-center gap-1.5 text-[13px]"><ShieldCheck className="size-4" /> Reembolso garantido até {new Date(refundUntil).toLocaleDateString("pt-BR")}.</p>}</div>
+        {!uso ? <FaixaVazia /> : <Faixa>
+          <Numero rotulo="Seu plano" valor={nomePlano} nota={isAdmin ? "conta de administrador" : trialActive ? "teste gratuito" : isPaid ? `assinatura ${sub?.subscription?.cycle === "year" ? "anual" : "mensal"}` : "gratuito"} dica="O plano define quantos números, contatos, chaves e webhooks cabem na conta." />
+          <Numero rotulo={trialActive ? "Teste termina" : sub?.subscription?.cancel_at_period_end ? "Termina em" : "Próxima cobrança"} valor={vence ? new Date(vence).toLocaleDateString("pt-BR") : <Risco texto="Sem data" />} nota={vence ? faltam(vence) : "nenhuma cobrança marcada"} dica="A data em que o plano renova ou termina." />
+          <Numero rotulo="Mensagens neste mês" valor={numero(uso.atividade[0]?.n || 0)} nota="recebidas e enviadas" dica="Conta desde o dia 1º, na hora de Brasília." />
+          <Numero rotulo="Mais perto do limite" valor={perto ? `${Math.round((perto.n / perto.limite) * 100)}%` : "Nenhum"} tom={perto && perto.n >= perto.limite ? "vermelho" : perto && perto.n / perto.limite >= 0.8 ? "ambar" : undefined} nota={perto ? `${perto.nome}: ${numero(perto.n)} de ${numero(perto.limite)}` : "tudo liberado no seu plano"} href={perto?.href} dica="O item do plano que está mais perto de acabar." />
+        </Faixa>}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-[13px] shadow-[var(--sombra)]">
+          <div className="min-w-0 flex-1"><p className="text-muted-foreground">{isAdmin ? "Conta de administrador, com tudo liberado." : trialActive ? `Teste gratuito com os recursos do Pro${sub?.trial_ends_at ? `, até ${new Date(sub.trial_ends_at).toLocaleDateString("pt-BR")}` : ""}.` : isPaid ? `Assinatura ${sub?.subscription?.cycle === "year" ? "anual" : "mensal"} ativa${sub?.subscription?.current_period_end ? `, ${sub.subscription.cancel_at_period_end ? "termina" : "renova"} em ${new Date(sub.subscription.current_period_end).toLocaleDateString("pt-BR")}` : ""}.` : "Plano gratuito, com menos recursos."}</p>
+            {refundUntil && new Date(refundUntil) > new Date() && <p className="mt-1 flex items-center gap-1.5 text-[13px]"><ShieldCheck className="size-4" /> Reembolso garantido até {new Date(refundUntil).toLocaleDateString("pt-BR")}.</p>}</div>
           {isPaid && <button onClick={openPortal} disabled={portalBusy} className="inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-[13px] font-semibold text-primary-foreground">{portalBusy ? <Loader2 className="size-4 animate-spin" /> : <CreditCard className="size-4" />} Cartão, notas e cancelamento</button>}
         </section>
 
         <div className="grid gap-3 lg:grid-cols-[2fr_1fr]">
-          <Tile titulo="Uso do plano">{!uso ? <Carregando altura={150} /> : <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{uso.uso.map((u) => { const livre = u.limite === -1, p = livre ? 0 : Math.min(100, (u.n / Math.max(1, u.limite)) * 100); return (
+          <Tile titulo="Uso do plano" dica="Toque em um item para ir até ele. A barra muda de cor quando passa de 80%.">{!uso ? <Carregando altura={150} /> : <ul className="grid gap-x-8 gap-y-5 sm:grid-cols-2">{uso.uso.map((u) => { const livre = u.limite === -1, p = livre ? 0 : Math.min(100, (u.n / Math.max(1, u.limite)) * 100); return (
             <li key={u.id}><Link href={u.href} className="block rounded-xl hover:text-muted-foreground"><span className="flex justify-between text-[13px]"><span>{u.nome}</span><span className="font-mono text-muted-foreground"><b className="font-semibold text-foreground">{numero(u.n)}</b> {livre ? "sem limite" : `de ${numero(u.limite)}`}</span></span><span className="mt-2 block h-2 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", p >= 100 ? "bg-destructive" : p >= 80 ? "bg-amber-400" : "bg-primary")} style={{ width: livre ? "100%" : `${p}%`, opacity: livre ? 0.25 : 1 }} /></span>{p >= 100 && <span className="mt-1.5 block text-[12px] text-destructive">Limite atingido</span>}</Link></li>) })}</ul>}</Tile>
-          <Tile titulo="Atividade">{!uso ? <Carregando altura={150} /> : <dl className="divide-y divide-border">{uso.atividade.map((a) => <div key={a.nome} className="flex justify-between py-2 text-[13px] first:pt-0 last:pb-0"><dt className="text-muted-foreground">{a.nome}</dt><dd className="font-mono font-semibold">{numero(a.n)}</dd></div>)}</dl>}</Tile>
+          <Tile titulo="Atividade" dica="O que a conta está fazendo agora e neste mês.">{!uso ? <Carregando altura={150} /> : <dl className="divide-y divide-border">{uso.atividade.map((a) => <div key={a.nome} className="flex justify-between py-2 text-[13px] first:pt-0 last:pb-0"><dt className="text-muted-foreground">{a.nome}</dt><dd className="font-mono font-semibold">{numero(a.n)}</dd></div>)}</dl>}</Tile>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -89,7 +97,7 @@ export default function GerenciarPlanoPage() {
             const price = cycle === "year" ? p.price_year : p.price_month, isCurrent = currentSlug === p.slug, free = p.slug === "inicial"
             return (
               <Tile key={p.slug} titulo={p.name} acao={isCurrent ? <Selo tom="verde">seu plano</Selo> : p.highlighted ? <Selo tom="lilas">recomendado</Selo> : undefined} className={cn(p.highlighted && "border-foreground/30")}>
-                <p className="font-mono text-[32px] font-semibold leading-none tracking-[-0.05em]">{free ? "R$ 0" : reais(cycle === "year" ? Math.round(price / 12) : price)}{!free && <span className="ml-1 font-sans text-[12px] font-normal tracking-normal text-muted-foreground">por mês</span>}</p>
+                <p className="text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums">{free ? "R$ 0" : reais(cycle === "year" ? Math.round(price / 12) : price)}{!free && <span className="ml-1 font-sans text-[12px] font-normal tracking-normal text-muted-foreground">por mês</span>}</p>
                 <p className="mt-2 min-h-4 text-[12px] text-muted-foreground">{!free && cycle === "year" ? `${reais(price)} por ano, em uma cobrança` : ""}</p>
                 <p className="mt-3 text-[13px] text-muted-foreground">{TEXTO_DOS_PLANOS[p.slug]?.info || p.description}</p>
                 <ul className="mb-6 mt-5 space-y-2.5 border-t border-border pt-5">{(TEXTO_DOS_PLANOS[p.slug]?.itens || p.features || []).map((f: string) => <li key={f} className="flex items-start gap-2.5 text-[13px]"><Check className="mt-0.5 size-4 shrink-0 text-primary" />{f}</li>)}</ul>

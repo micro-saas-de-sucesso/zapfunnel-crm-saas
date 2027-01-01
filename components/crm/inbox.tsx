@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils"
 import { Escrever } from "./escrever"
 import { Ficha, type ContatoFicha } from "./ficha"
 import { Foto } from "./foto"
+import { SemConversa } from "./sem-conversa"
 import { REACOES, Emojis } from "./emojis"
 import { Flutua, ItemMenu } from "./flutua"
 import { Encaminhar, mandarJson, NovaConversa, NovoStatus } from "./janelas-conversa"
@@ -285,7 +286,7 @@ export function Inbox() {
       <div className={cn("papel relative min-w-0 flex-1 flex-col md:flex", aberta ? "flex" : "hidden")}
         onDragOver={(e) => { if (aberta && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setSobre(true) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setSobre(false) }}
         onDrop={(e) => { if (!aberta) return; e.preventDefault(); setSobre(false); const f = e.dataTransfer.files[0]; if (f && f.size > 4 * 1024 * 1024) toast.error("O arquivo passa de 4 MB."); else if (f) setArquivo(f) }}>
-        {!aberta ? <div className="grid h-full place-items-center p-6"><div className="flex flex-wrap justify-center gap-3">{([[MessageSquarePlus, "Nova conversa", () => setNova("conversa")], [UsersRound, "Novo grupo", () => setNova("grupo")], [CircleDashed, "Publicar status", () => setNova("status")]] as const).map(([I, nome, f]) => <button key={nome} type="button" onClick={f} className="flex w-32 flex-col items-center gap-3 rounded-2xl bg-[var(--wa-entra)] px-3 py-5 text-[13px] text-muted-foreground transition hover:text-foreground"><I className="size-6" />{nome}</button>)}</div></div> : (
+        {!aberta ? <SemConversa onNova={setNova} /> : (
           <>
             <div className="flex items-center gap-2 bg-[var(--wa-barra)] px-3 py-2.5 md:px-4">
               <button onClick={fechar} aria-label="Voltar para a lista" className={cn(botaoTopo, "md:hidden")}><ArrowLeft className="size-5" /></button>

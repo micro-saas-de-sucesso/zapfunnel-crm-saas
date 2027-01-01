@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Ban, Download, LayoutGrid, List, Loader2, MessageCircle, Pencil, Plus, Search, ShieldCheck, Tag, Trash2, Users } from "lucide-react"
+import { ArrowDownUp, Ban, Download, LayoutGrid, List, Loader2, MessageCircle, Pencil, Plus, Search, ShieldCheck, Tag, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { authFetch } from "@/contexts/auth-context"
 import { usePlan } from "@/hooks/use-plan"
 import { cn } from "@/lib/utils"
 import { LimitBanner } from "@/components/crm/plan-gate"
 import { contatoDe, baixarCsv, telefone, nomeDe } from "@/lib/formato"
-import { Pills, Selo } from "@/components/ui/bento"
+import { Delta, Numero, Pills, Selo } from "@/components/ui/bento"
+import { Barra, botaoIcone, Escolher, Faixa, FaixaVazia, useDias } from "./topo"
 import { dia } from "@/lib/datas"
 import { Foto } from "./foto"
 import { mandarJson } from "./janelas-conversa"
@@ -52,6 +53,7 @@ export function ContactsTable() {
       .sort((a, b) => ordem === "recente" ? ultimaDe(b).localeCompare(ultimaDe(a)) || Number(semNome(a)) - Number(semNome(b)) || (a.name || "").localeCompare(b.name || "", "pt-BR") : ordem === "novo" ? b.created_at.localeCompare(a.created_at) : Number(semNome(a)) - Number(semNome(b)) || (a.name || "").localeCompare(b.name || "", "pt-BR"))
   }, [contacts, q, tag, quais, ordem])
   const conta = useMemo(() => ({ conversa: contacts.filter((c) => c.conversations?.length).length, foto: contacts.filter((c) => c.avatar_url).length, bloqueados: contacts.filter((c) => c.bloqueado).length }), [contacts])
+  const novos = useDias(loading ? null : contacts, (c) => c.created_at), falaram = useDias(loading ? null : contacts, (c) => ultimaDe(c) || null)
   // a lista cresce sozinha ao chegar perto do fim
   useEffect(() => {
     const el = fim.current
@@ -76,18 +78,23 @@ export function ContactsTable() {
   return (
     <>
       <LimitBanner used={contacts.length} limit={leads.limit} unlimited={leads.unlimited} noun="contatos" requiredPlan="Pro" />
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="space-y-3 border-b border-border p-4 sm:px-5">
+      <div className="space-y-3">
+      <Barra fim={<><button onClick={exportar} disabled={!lista.length} aria-label="Baixar a planilha" title="Baixar a planilha" className={botaoIcone}><Download className="size-4" /></button><button onClick={() => setAberto({})} className={botao}><Plus className="size-4" /> Novo contato</button></>}>
+        {tags.length > 0 && <Escolher icone={Tag} rotulo="Etiqueta" valor={tag} onMudar={setTag} opcoes={[{ id: "", nome: "Todas as etiquetas" }, ...tags.map((x) => ({ id: x, nome: x }))]} />}
+        <Escolher icone={ArrowDownUp} rotulo="Ordem" valor={ordem} onMudar={setOrdem} opcoes={[{ id: "recente", nome: "Conversa mais recente" }, { id: "nome", nome: "Nome" }, { id: "novo", nome: "Adicionados por último" }] as const} />
+      </Barra>
+      {loading ? <FaixaVazia /> : <Faixa>
+        <Numero rotulo="Contatos" valor={contacts.length.toLocaleString("pt-BR")} nota={`${conta.conversa.toLocaleString("pt-BR")} com conversa`} dica="Todos os contatos da sua conta. Grupos ficam de fora." />
+        <Numero rotulo="Novos em 30 dias" valor={novos.agora.toLocaleString("pt-BR")} delta={<Delta agora={novos.agora} antes={novos.antes} />} serie={novos.serie} dica="Contatos que entraram nos últimos 30 dias, comparados com os 30 dias anteriores." />
+        <Numero rotulo="Falaram em 30 dias" valor={falaram.agora.toLocaleString("pt-BR")} nota={contacts.length ? `${Math.round((falaram.agora / contacts.length) * 100)}% da base` : undefined} serie={falaram.serie} dica="Contatos com a última mensagem nos últimos 30 dias. Cada um aparece no dia da conversa mais recente." />
+        <Numero rotulo="Com etiqueta" valor={contacts.filter((c) => c.tags?.length).length.toLocaleString("pt-BR")} nota={`${tags.length} ${tags.length === 1 ? "etiqueta" : "etiquetas"} em uso`} dica="Etiquetas separam os contatos para campanhas, filtros e relatórios." />
+      </Faixa>}
+      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--sombra)]">
+        <div className="space-y-3 border-b border-border p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="mr-auto text-[13px] text-muted-foreground"><b className="font-mono text-[20px] font-semibold tracking-[-0.03em] text-foreground">{lista.length.toLocaleString("pt-BR")}</b> {lista.length === 1 ? "contato" : "contatos"}</p>
-            <button onClick={exportar} disabled={!lista.length} className={botaoLeve}><Download className="size-4" /> Planilha</button>
-            <button onClick={() => setAberto({})} className={botao}><Plus className="size-4" /> Novo contato</button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-72"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="Buscar contato" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome ou telefone" className={cn(campo, "pl-9")} /></div>
-            {tags.length > 0 && <select aria-label="Filtrar por etiqueta" value={tag} onChange={(e) => setTag(e.target.value)} className={cn(campo, "w-auto max-w-[48%]")}><option value="">Todas as etiquetas</option>{tags.map((t) => <option key={t}>{t}</option>)}</select>}
-            <select aria-label="Ordem" value={ordem} onChange={(e) => setOrdem(e.target.value as Ordem)} className={cn(campo, "w-auto max-w-[48%]")}><option value="recente">Conversa mais recente</option><option value="nome">Nome</option><option value="novo">Adicionados por último</option></select>
-            <div role="group" aria-label="Forma de ver" className="ml-auto flex rounded-full border border-border p-0.5">{([["grade", LayoutGrid, "Ver em cartões"], ["lista", List, "Ver em lista"]] as const).map(([id, I, nome]) => <button key={id} type="button" aria-pressed={modo === id} aria-label={nome} title={nome} onClick={() => { setModo(id); localStorage.setItem("zf-contatos", id) }} className={cn("grid size-8 place-items-center rounded-full", modo === id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}><I className="size-4" /></button>)}</div>
+            <p className="mr-auto text-[13px] text-muted-foreground"><b className="text-[17px] font-semibold tracking-[-0.01em] tabular-nums text-foreground">{lista.length.toLocaleString("pt-BR")}</b> {lista.length === 1 ? "contato" : "contatos"}</p>
+            <label className="relative w-full sm:w-72"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input aria-label="Buscar contato" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome ou telefone" className={cn(campo, "h-9 rounded-full pl-10")} /></label>
+            <div role="group" aria-label="Forma de ver" className="flex rounded-full bg-muted p-0.5">{([["grade", LayoutGrid, "Ver em cartões"], ["lista", List, "Ver em lista"]] as const).map(([id, I, nome]) => <button key={id} type="button" aria-pressed={modo === id} aria-label={nome} title={nome} onClick={() => { setModo(id); localStorage.setItem("zf-contatos", id) }} className={cn("grid size-8 place-items-center rounded-full", modo === id ? "bg-card text-foreground shadow-[0_1px_2px_rgb(0_0_0/.14)]" : "text-muted-foreground hover:text-foreground")}><I className="size-4" /></button>)}</div>
           </div>
           <Pills rotulo="Quais contatos" valor={quais} onChange={setQuais} opcoes={[{ id: "todos", nome: "Todos", n: contacts.length }, { id: "conversa", nome: "Com conversa", n: conta.conversa }, { id: "sem", nome: "Sem conversa", n: contacts.length - conta.conversa }, { id: "foto", nome: "Com foto", n: conta.foto }, { id: "bloqueados", nome: "Bloqueados", n: conta.bloqueados }] as const} />
         </div>
@@ -126,6 +133,7 @@ export function ContactsTable() {
             </ul>
           )}
         {lista.length > ate && <div ref={fim} className="grid place-items-center border-t border-border py-4 text-[12px] text-muted-foreground">Mostrando {ate} de {lista.length.toLocaleString("pt-BR")}</div>}
+      </div>
       </div>
       {etiqueta !== null && <Janela titulo={`Etiquetar ${marcados.size} contatos`} onClose={() => setEtiqueta(null)}><form onSubmit={(e) => { e.preventDefault(); emLote("etiquetar", etiqueta) }} className="space-y-4"><label className="block"><Rotulo>Etiqueta</Rotulo><input autoFocus required maxLength={40} list="etiquetas-lote" className={campo} placeholder="cliente" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} /><datalist id="etiquetas-lote">{tags.map((t) => <option key={t} value={t} />)}</datalist></label><div className="flex justify-end"><button disabled={indo} className={botao}>Etiquetar</button></div></form></Janela>}
       {aberto && <JanelaContato c={aberto} tags={tags} onClose={() => setAberto(null)} onMudou={() => { setAberto(null); load() }} />}

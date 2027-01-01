@@ -5,7 +5,8 @@ import { AtSign, Building2, CalendarDays, Camera, Check, Circle, KeyRound, LogIn
 import { AppShell } from "@/components/crm/app-shell"
 import { Foto } from "@/components/crm/foto"
 import { botao, campo, Rotulo } from "@/components/crm/janela"
-import { Girando, Icone, Linha, Selo, Tile } from "@/components/ui/bento"
+import { Girando, Icone, Numero, Risco, Linha, Selo, Tile } from "@/components/ui/bento"
+import { Faixa, FaixaVazia } from "@/components/crm/topo"
 import { mudarPerfil } from "@/hooks/use-perfil"
 import { numero } from "@/lib/formato"
 import { authFetch, useAuth } from "@/contexts/auth-context"
@@ -64,13 +65,19 @@ export default function PerfilPage() {
 
   const S = (k: keyof Settings, v: any) => setSettings((s) => ({ ...s, [k]: v }))
 
-  const stats = [["Negócios ganhos", dash ? String(dash.won ?? 0) : "", "nos últimos 12 meses"], ["Conversão", dash ? (dash.conversion == null ? "Sem dados" : `${dash.conversion}%`) : "", "dos negócios fechados"], ["Contatos", dash ? numero(dash.contacts ?? 0) : "", "na sua base"]]
   // o que ainda falta, com o que cada item muda para a pessoa
   const falta: [string, boolean][] = [["Foto", !!avatarUrl], ["Nome", !!form.full_name.trim()], ["Telefone", !!form.phone.trim()], ["Empresa", !!form.company.trim()], ["Cargo", !!settings.role?.trim()], ["Sobre você", !!settings.bio?.trim()]]
   const feito = falta.filter(([, ok]) => ok).length, mudou = !!profile && (JSON.stringify(form) !== JSON.stringify({ full_name: profile.full_name || "", phone: profile.phone || "", company: profile.company || "" }) || (["bio", "role", "website", "linkedin", "instagram"] as const).some((k) => (settings[k] || "") !== (profile.settings?.[k] || "")))
   const entra = (user?.app_metadata?.providers as string[] | undefined) || [], data = (s?: string) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "medium", timeStyle: "short" }) : "")
   return (
     <AppShell title="Perfil" subtitle="Como você aparece no ZapFunnel">
+      <div className="space-y-3">
+      {!dash || !profile ? <FaixaVazia /> : <Faixa>
+        <Numero rotulo="Perfil completo" valor={`${Math.round((feito / falta.length) * 100)}%`} nota={feito < falta.length ? `falta ${falta.find(([, ok]) => !ok)![0].toLowerCase()}` : "nada faltando"} dica="Foto, nome, telefone, empresa, cargo e texto sobre você." />
+        <Numero rotulo="Negócios ganhos" valor={numero(dash.won ?? 0)} nota="nos últimos 12 meses" href="/relatorios?aba=vendas" dica="Leads que foram para Ganho nos últimos 12 meses." />
+        <Numero rotulo="Conversão" valor={dash.conversion == null ? <Risco /> : `${dash.conversion}%`} nota="dos negócios encerrados" dica="Dos leads encerrados nos últimos 12 meses, quantos foram ganhos." />
+        <Numero rotulo="Contatos" valor={numero(dash.contacts ?? 0)} nota="na sua base" href="/contatos" dica="Todos os contatos da conta, sem contar os grupos." />
+      </Faixa>}
       <div className="grid gap-3 lg:grid-cols-[320px_1fr]">
         <Tile className="items-center text-center">
           <div className="relative mt-2"><Foto nome={form.full_name || profile?.email} url={avatarUrl} tamanho={112} />
@@ -80,7 +87,6 @@ export default function PerfilPage() {
           <p className="max-w-full truncate text-[13px] text-muted-foreground">{profile?.email}</p><Selo tom="verde" className="mt-3">{sub?.trial_active ? "Teste Pro" : `Plano ${planName}`}</Selo>
           <div className="mt-6 w-full text-left"><p className="flex justify-between text-[12.5px]"><span>Perfil completo</span><span className="font-mono">{Math.round((feito / falta.length) * 100)}%</span></p><span className="mt-2 block h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary transition-[width]" style={{ width: `${(feito / falta.length) * 100}%` }} /></span>
             {feito < falta.length && <ul className="mt-3 grid grid-cols-2 gap-1.5 text-[12px]">{falta.map(([n, ok]) => <li key={n} className={ok ? "flex items-center gap-1.5 text-muted-foreground" : "flex items-center gap-1.5"}>{ok ? <Check className="size-3.5 text-primary" /> : <Circle className="size-3.5 text-muted-foreground" />}{n}</li>)}</ul>}</div>
-          <dl className="mt-6 w-full border-t border-border text-left">{stats.map(([a, b, c]) => <div key={a} className="flex items-center justify-between gap-3 border-b border-border py-3 last:border-0"><dt className="text-[13px]">{a}<span className="block text-[11px] text-muted-foreground">{c}</span></dt><dd className="font-mono text-[18px] font-semibold tracking-[-0.03em]">{b}</dd></div>)}</dl>
         </Tile>
         <div className="grid content-start gap-3">
         <Tile titulo="Seus dados">
@@ -108,6 +114,7 @@ export default function PerfilPage() {
           <Linha href="/gerenciar-plano" inicio={<Icone de={Building2} />} titulo="Plano e uso" nota={sub?.trial_active ? "Teste Pro" : `Plano ${planName}`} />
         </div></Tile>
         </div>
+      </div>
       </div>
     </AppShell>
   )

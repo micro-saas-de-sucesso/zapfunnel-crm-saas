@@ -1,6 +1,6 @@
 // Fotos das telas usadas no site, com uma loja inventada. Rode logo depois de `liga.sh`: node vitrine.mjs PASTA
 import {createRequire} from "node:module"; import fs from "node:fs"; const {chromium}=createRequire("/")(process.env.HOME+"/.cache/pw-claude/node_modules/playwright")
-const D=(process.argv[2]||process.env.HOME+'/.cache/zf-teste/vitrine')+'/';fs.mkdirSync(D,{recursive:true});const B='http://localhost:3199',F='http://localhost:54399'
+const D=(process.argv[2]||(process.env.ZFT||process.env.HOME+'/.cache/zf-teste')+'/vitrine')+'/';fs.mkdirSync(D,{recursive:true});const B='http://localhost:3199',F='http://localhost:54399'
 const {TOK}=await fetch(F+'/_estado').then(r=>r.json()),U=JSON.parse(Buffer.from(TOK.cli.split('.')[1],'base64url')).sub
 const por=async(t,l)=>{const r=await fetch(`${F}/rest/v1/${t}`,{method:'POST',headers:{authorization:'Bearer x','content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(l.map(x=>({user_id:U,...x})))});if(!r.ok)throw new Error(t+' '+await r.text());return r.json()}
 const ha=min=>new Date(Date.now()-min*6e4).toISOString(),dia=1440

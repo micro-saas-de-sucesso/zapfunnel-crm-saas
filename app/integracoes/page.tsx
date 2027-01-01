@@ -96,17 +96,17 @@ export default function IntegracoesPage() {
 
   return (
     <AppShell title="Integrações" subtitle="Ligue o ZapFunnel ao que a sua equipe já usa">
-      <Ligacoes />
-      <h2 className="mt-10 text-[15px] font-semibold tracking-tight">Para quem programa</h2><p className="mb-3 text-[12.5px] text-muted-foreground">Leia seus dados por chave de API e receba cada evento no seu endereço</p>
+      <Ligacoes chaves={{ n: keys.length, limite: keyLimit }} enderecos={{ n: webhooks.length, limite: whLimit, ligados: webhooks.filter((w) => w.active).length }} />
+      <h2 className="mt-8 text-[13px] font-semibold">Para quem programa</h2><p className="mb-2.5 mt-0.5 text-[12px] text-muted-foreground">Leia seus dados por chave de API e receba cada evento no seu endereço</p>
       <div className="grid gap-3 lg:grid-cols-2">
-        <Tile titulo="Chaves de API" acao={<Selo>{limitLabel(keys.length, keyLimit)}</Selo>}>
+        <Tile titulo="Chaves de API" dica="Com uma chave, outro sistema lê seus leads, contatos e conversas. Ela aparece inteira só na hora de criar." acao={<Selo>{limitLabel(keys.length, keyLimit)}</Selo>}>
           {newKey && <div className="mb-4 rounded-2xl bg-primary/10 p-4"><p className="text-[13px] font-medium text-primary">Copie agora: ela não aparece de novo.</p><div className="mt-2 flex items-center gap-2"><code className="min-w-0 flex-1 truncate font-mono text-[12px]">{newKey}</code><button onClick={() => copy(newKey)} className={botaoLeve}><Copy className="size-4" /> Copiar</button></div></div>}
           {!keys.length ? <Vazio icone={KeyRound} titulo="Nenhuma chave criada" /> : <div className="-mx-2">{keys.map((k) => <Linha key={k.id} inicio={<Icone de={KeyRound} />} titulo={<span className="font-mono">{k.prefix}...</span>} nota={k.last_used_at ? `usada em ${new Date(k.last_used_at).toLocaleDateString("pt-BR")}` : "nunca usada"} fim={<button onClick={() => revokeKey(k.id)} aria-label={`Revogar a chave ${k.prefix}`} className={acao}><Trash2 className="size-4" /></button>} />)}</div>}
           <button onClick={generateKey} disabled={genKey || keyBlocked || (keyLimit !== -1 && keys.length >= keyLimit)} className={`${botao} mt-4 self-start`}>{genKey ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}{keyBlocked ? "Não incluído no seu plano" : "Gerar chave"}</button>
           <p className="mt-5 rounded-2xl bg-muted/50 px-4 py-3 text-[12px] leading-relaxed text-muted-foreground">Mande a chave no cabeçalho <code className="font-mono text-foreground">x-api-key</code>. Endereços: <code className="font-mono text-foreground">GET /api/v1/crm/leads</code>, <code className="font-mono text-foreground">contacts</code> e <code className="font-mono text-foreground">conversations</code>.</p>
         </Tile>
 
-        <div id="webhooks" className="grid"><Tile titulo="Webhooks" acao={<Selo>{limitLabel(webhooks.length, whLimit)}</Selo>}>
+        <div id="webhooks" className="grid"><Tile titulo="Webhooks" dica="A cada evento, o ZapFunnel envia os dados para o endereço indicado, com assinatura para você conferir a origem." acao={<Selo>{limitLabel(webhooks.length, whLimit)}</Selo>}>
           {!webhooks.length ? <Vazio icone={Webhook} titulo="Nenhum endereço">A cada evento, o ZapFunnel avisa o endereço que você indicar.</Vazio> : <ul className="space-y-2">{webhooks.map((w) => (
             <li key={w.id} className="rounded-2xl bg-muted/50 p-3.5">
               <div className="flex items-center gap-2"><Chave ligada={w.active} onChange={() => toggleWebhook(w)} rotulo={`Ligar ${w.url}`} /><span className="min-w-0 flex-1 truncate font-mono text-[12px]">{w.url}</span><button onClick={() => testar(w)} className="rounded-full border border-border px-3 py-1 text-[12px] font-medium hover:bg-muted">Testar</button><button onClick={() => deleteWebhook(w.id)} aria-label="Remover o endereço" className={acao}><Trash2 className="size-4" /></button></div>
@@ -117,7 +117,7 @@ export default function IntegracoesPage() {
           <p className="mt-5 rounded-2xl bg-muted/50 px-4 py-3 text-[12px] leading-relaxed text-muted-foreground">O cabeçalho <code className="font-mono text-foreground">X-ZapFunnel-Signature</code> traz a assinatura HMAC SHA-256 do corpo, feita com o segredo.</p>
         </Tile></div>
 
-        <Tile titulo="Ligar a outras ferramentas" nota="Copie o endereço gerado na outra ferramenta e adicione em Webhooks" className="lg:col-span-2"><div className="grid gap-x-8 sm:grid-cols-3">{CONNECTORS.map((i) => <div key={i.name} className="border-t border-border py-3"><p className="text-[14px] font-medium">{i.name}</p><p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{i.desc}</p></div>)}</div></Tile>
+        <Tile titulo="Ligar a outras ferramentas" nota="Copie o endereço gerado na outra ferramenta e adicione em Webhooks" className="lg:col-span-2"><div className="grid gap-x-8 sm:grid-cols-3">{CONNECTORS.map((i) => <div key={i.name} className="border-t border-border py-3"><p className="text-[13px] font-semibold">{i.name}</p><p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{i.desc}</p></div>)}</div></Tile>
       </div>
     </AppShell>
   )

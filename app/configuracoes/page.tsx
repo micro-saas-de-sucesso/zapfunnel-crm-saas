@@ -19,7 +19,7 @@ import { supabase } from "@/lib/supabase"
 const Secao = ({ titulo, nota, children }: { titulo: string; nota: string; children: React.ReactNode }) => <Tile titulo={titulo} nota={nota}>{children}</Tile>
 
 export default function ConfiguracoesPage() {
-  return <AppShell title="Configurações" subtitle="Aparência, avisos, conversas e segurança"><div className="grid items-start gap-3 lg:grid-cols-2"><div className="grid gap-3"><Aparencia /><Avisos /><Conversas /><Aplicativo /></div><div className="grid gap-3"><Empresa /><Senha /><Sessoes /><Dados /></div></div></AppShell>
+  return <AppShell title="Configurações" subtitle="Aparência, avisos, conversas e segurança"><div className="grid items-start gap-3 lg:grid-cols-2"><div className="grid gap-3"><Aparencia /><Avisos /><Conversas /><Aplicativo /></div><div className="grid gap-3"><Empresa /><Senha /><Sessoes /></div><div className="lg:col-span-2"><Dados /></div></div></AppShell>
 }
 
 function Empresa() {
@@ -48,7 +48,7 @@ function Conversas() {
 }
 
 function Dados() {
-  return <div className="lg:col-span-2"><MeusDados token={async () => (await supabase.auth.getSession()).data.session?.access_token} /></div>
+  return <div><MeusDados token={async () => (await supabase.auth.getSession()).data.session?.access_token} /></div>
 }
 
 function Avisos() {

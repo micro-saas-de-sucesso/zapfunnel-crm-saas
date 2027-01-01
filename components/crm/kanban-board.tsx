@@ -5,11 +5,12 @@
 import * as React from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { AnimatePresence, LayoutGroup, motion, useMotionValue, useReducedMotion } from "motion/react"
-import { CalendarDays, Download, MoreHorizontal, Plus, Search } from "lucide-react"
+import { CalendarDays, Download, MoreHorizontal, Plus, Search, Tag } from "lucide-react"
 import { toast } from "sonner"
 import { authFetch } from "@/contexts/auth-context"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Falhou, Girando } from "@/components/ui/bento"
+import { Delta, Falhou, Numero, Risco } from "@/components/ui/bento"
+import { Barra, botaoIcone, Escolher, Faixa, FaixaVazia, useDias } from "./topo"
 import { ETAPAS } from "@/hooks/use-dash"
 import { baixarCsv, reais, telefone } from "@/lib/formato"
 import { cn } from "@/lib/utils"
@@ -25,7 +26,7 @@ const dias = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) 
 
 export function KanbanBoard() {
   const router = useRouter(), params = useSearchParams(), calmo = !!useReducedMotion()
-  const [leads, setLeads] = React.useState<Lead[] | null>(null), [erro, setErro] = React.useState(false), [q, setQ] = React.useState(""), [aberto, setAberto] = React.useState<Partial<Lead> | null>(null), [mostra, setMostra] = React.useState<Record<string, number>>({})
+  const [leads, setLeads] = React.useState<Lead[] | null>(null), [erro, setErro] = React.useState(false), [q, setQ] = React.useState(""), [tag, setTag] = React.useState(""), [aberto, setAberto] = React.useState<Partial<Lead> | null>(null), [mostra, setMostra] = React.useState<Record<string, number>>({})
   const [drag, setDrag] = React.useState<Arraste | null>(null), [slot, setSlot] = React.useState<Slot | null>(null), [pego, setPego] = React.useState<string | null>(null), [aviso, setAviso] = React.useState("")
   const dragRef = React.useRef<Arraste | null>(null), slotRef = React.useRef<Slot | null>(null), trilho = React.useRef<HTMLDivElement>(null), colunas = React.useRef(new Map<string, HTMLElement>()), listas = React.useRef(new Map<string, HTMLElement>()), meios = React.useRef(new Map<string, number[]>()), cartoes = React.useRef(new Map<string, HTMLElement>())
   const origem = React.useRef<Lead[] | null>(null), pressao = React.useRef<{ t: ReturnType<typeof setTimeout> | null; x: number; y: number; ev: { id: string; el: HTMLElement; col: string; i: number; toque: boolean } } | null>(null), soltou = React.useRef(0), ponto = React.useRef({ x: 0, y: 0 }), x = useMotionValue(0), y = useMotionValue(0)
@@ -37,9 +38,12 @@ export function KanbanBoard() {
   React.useEffect(() => { carregar(); window.addEventListener("zf:leads", carregar); return () => window.removeEventListener("zf:leads", carregar) }, [carregar])
 
   const cols = React.useMemo(() => {
-    const s = simples(q.trim()), n = q.replace(/\D/g, ""), acha = (l: Lead) => !s || simples(`${l.name} ${l.note || ""} ${(l.contact?.tags || []).join(" ")}`).includes(s) || (n.length > 2 && (l.phone || "").includes(n))
+    const s = simples(q.trim()), n = q.replace(/\D/g, ""), acha = (l: Lead) => (!tag || !!l.contact?.tags?.includes(tag)) && (!s || simples(`${l.name} ${l.note || ""} ${(l.contact?.tags || []).join(" ")}`).includes(s) || (n.length > 2 && (l.phone || "").includes(n)))
     return ETAPAS.map((e) => ({ ...e, itens: (leads || []).filter((l) => l.stage === e.id && acha(l)) }))
-  }, [leads, q])
+  }, [leads, q, tag])
+  const tags = React.useMemo(() => [...new Set((leads || []).flatMap((l) => l.contact?.tags || []))].sort(), [leads])
+  const ganhos = React.useMemo(() => leads && leads.filter((l) => l.stage === "ganho"), [leads]), perdidos = React.useMemo(() => leads && leads.filter((l) => l.stage === "perdido"), [leads])
+  const vendido = useDias(ganhos, (l) => l.updated_at, (l) => l.value), fechou = useDias(ganhos, (l) => l.updated_at), perdeu = useDias(perdidos, (l) => l.updated_at), entrou = useDias(leads, (l) => l.created_at)
   const visiveis = (c: (typeof cols)[number]) => c.itens.slice(0, mostra[c.id] || POR_VEZ)
 
   // endereço com ?lead=, ?novo= ou ?stage=
@@ -159,18 +163,23 @@ export function KanbanBoard() {
   }
 
   if (erro && !leads) return <div className="grid h-full place-items-center"><Falhou onTentar={carregar} /></div>
-  if (!leads) return <div className="grid h-full place-items-center"><Girando className="size-6 text-muted-foreground" /></div>
+  if (!leads) return <div className="px-4 md:px-5"><FaixaVazia /></div>
+  const fechados = fechou.agora + perdeu.agora, antesFechados = fechou.antes + perdeu.antes, conv = fechados ? Math.round((fechou.agora / fechados) * 100) : null, convAntes = antesFechados ? Math.round((fechou.antes / antesFechados) * 100) : null
   const abertos = leads.filter((l) => !["ganho", "perdido"].includes(l.stage)), naMao = drag && leads.find((l) => l.id === drag.id)
   const planilha = (ls: Lead[], nome: string) => baixarCsv(`${nome}-${new Date().toISOString().slice(0, 10)}.csv`, [["Nome", "Telefone", "Etapa", "Valor (R$)", "Anotações", "Criado em"], ...ls.map((l) => [l.name, l.phone, nomeDe(l.stage), (l.value / 100).toFixed(2).replace(".", ","), l.note, new Date(l.created_at).toLocaleDateString("pt-BR")])])
 
   return (
     <div className="flex h-full select-none flex-col">
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-4 pb-4 md:px-5">
-        <dl className="flex gap-6">{[["Em aberto", String(abertos.length)], ["Valor em aberto", reais(abertos.reduce((s, l) => s + l.value, 0))]].map(([a, b]) => <div key={a}><dt className="text-[12px] text-muted-foreground">{a}</dt><dd className="font-mono text-[20px] font-semibold leading-tight tracking-[-0.03em] tabular-nums">{b}</dd></div>)}</dl>
-        <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
-          <label className="relative min-w-0 flex-1 sm:w-64"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filtrar o funil" placeholder="Nome, telefone ou etiqueta" className="h-9 w-full rounded-full border border-border bg-card pl-10 pr-3 text-base outline-none focus:border-primary sm:text-[13px]" /></label>
-          <button onClick={() => planilha(leads, "funil")} disabled={!leads.length} aria-label="Baixar planilha" title="Baixar planilha" className="grid size-9 shrink-0 place-items-center rounded-full border border-border text-muted-foreground hover:text-foreground disabled:opacity-40"><Download className="size-4" /></button>
-        </div>
+      <div className="shrink-0 space-y-3 px-4 pb-3 md:px-5">
+        <Barra fim={<><label className="relative min-w-0 flex-1 sm:w-60"><Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Filtrar o funil" placeholder="Nome, telefone ou etiqueta" className="h-8 w-full rounded-full border border-border bg-card pl-10 pr-3 text-base outline-none focus:border-primary sm:text-[13px]" /></label><button onClick={() => planilha(leads, "funil")} disabled={!leads.length} aria-label="Baixar planilha" title="Baixar planilha" className={botaoIcone}><Download className="size-4" /></button></>}>
+          {tags.length > 0 && <Escolher icone={Tag} rotulo="Etiqueta" valor={tag} onMudar={setTag} opcoes={[{ id: "", nome: "Todas as etiquetas" }, ...tags.map((t) => ({ id: t, nome: t }))]} />}
+        </Barra>
+        <Faixa className="max-sm:[&>*:nth-child(n+3)]:hidden [@media(max-height:620px)]:hidden">
+          <Numero rotulo="Em aberto" valor={reais(abertos.reduce((s, l) => s + l.value, 0))} nota={`${abertos.length} ${abertos.length === 1 ? "lead" : "leads"}, ${abertos.filter((l) => parado(l) >= 7).length} parados há 7 dias ou mais`} dica="Soma dos leads que ainda não foram ganhos nem perdidos." />
+          <Numero rotulo="Ganho em 30 dias" valor={reais(vendido.agora)} delta={<Delta agora={vendido.agora} antes={vendido.antes} />} serie={vendido.serie} dica="Leads que foram para Ganho nos últimos 30 dias, comparados com os 30 dias anteriores." />
+          <Numero rotulo="Conversão em 30 dias" valor={conv === null ? <Risco /> : `${conv}%`} delta={conv !== null && <Delta agora={conv} antes={convAntes} />} nota={conv === null ? undefined : `${fechou.agora} de ${fechados} encerrados`} dica="Dos leads encerrados nos últimos 30 dias, quantos foram ganhos." />
+          <Numero rotulo="Leads novos em 30 dias" valor={entrou.agora.toLocaleString("pt-BR")} delta={<Delta agora={entrou.agora} antes={entrou.antes} />} serie={entrou.serie} dica="Leads criados nos últimos 30 dias, por quem escreveu ou por você." />
+        </Faixa>
       </div>
 
       <Trilho trilho={trilho} rotulo="Funil de vendas">

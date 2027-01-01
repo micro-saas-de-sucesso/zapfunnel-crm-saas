@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useRef, useState, useCallback } from "react"
-import { Plus, Trash2, Loader2, ArrowLeft, Save, MessageSquare, HelpCircle, GitBranch, Tag, Clock, Zap, X, Image as ImageIcon, Sparkles, Webhook, UserCheck, Copy } from "lucide-react"
+import { Plus, Trash2, Loader2, Workflow, ArrowLeft, Save, MessageSquare, HelpCircle, GitBranch, Tag, Clock, Zap, X, Image as ImageIcon, Sparkles, Webhook, UserCheck, Copy } from "lucide-react"
 import { toast } from "sonner"
 import { authFetch } from "@/contexts/auth-context"
 import { cn } from "@/lib/utils"
 import { ETAPAS, etapa } from "@/hooks/use-dash"
+import { Carregando, cartao, Numero, Risco, Tile, Vazio } from "@/components/ui/bento"
 import { Chave } from "./chave"
+import { Barra, Faixa, FaixaVazia } from "./topo"
 import { botao, botaoLeve, campo } from "./janela"
 
 type NodeType = "trigger" | "message" | "question" | "condition" | "action" | "delay" | "media" | "ai" | "webhook" | "handoff"
@@ -75,23 +77,27 @@ export function FlowsManager() {
 
   if (editing) return <Editor flow={editing} onBack={() => { setEditing(null); load() }} />
 
+  const ligados = flows?.filter(ligado).length || 0, guiadas = (flows || []).reduce((s, f) => s + (f.execution_count || 0), 0), campeao = [...(flows || [])].filter((f) => f.execution_count > 0).sort((a, b) => b.execution_count - a.execution_count)[0], tortos = (flows || []).filter((f) => pendencia(f.nodes || []) || (f.status === "active" && !ligado(f))).length
   return (
     <div className="flex flex-col gap-3 p-4 pt-1 md:px-5 md:pb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">Uma conversa guiada, passo a passo. Quando alguém da equipe assume, o fluxo fica quieto por 12 horas.</p>
-        <button onClick={() => criar("Novo fluxo", [{ key: "start", type: "trigger", config: { keyword: "oi" }, x: 30, y: 140 }], [])} className={botao}><Plus className="size-4" /> Novo fluxo</button>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {MODELOS.map((t) => <button key={t.name} onClick={() => criar(t.name, t.nodes, t.edges)} className="rounded-2xl border border-dashed border-border p-5 text-left transition-colors hover:border-foreground/30 hover:bg-card"><span className="block text-xs text-muted-foreground">Modelo</span><span className="mt-0.5 block text-sm font-semibold">{t.name}</span><span className="mt-1 block text-xs text-muted-foreground">{t.description}</span></button>)}
-      </div>
-      {!flows ? <div className="grid place-items-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
-        : !flows.length ? <p className="rounded-2xl border border-border bg-card py-12 text-center text-sm text-muted-foreground">Nenhum fluxo criado. Comece por um modelo acima.</p>
+      <Barra fim={<button onClick={() => criar("Novo fluxo", [{ key: "start", type: "trigger", config: { keyword: "oi" }, x: 30, y: 140 }], [])} className={botao}><Plus className="size-4" /> Novo fluxo</button>}><p className="max-w-xl text-[12.5px] text-muted-foreground">Uma conversa guiada, passo a passo. Quando alguém da equipe assume, o fluxo fica quieto por 12 horas.</p></Barra>
+      {!flows ? <FaixaVazia /> : <Faixa>
+        <Numero rotulo="Fluxos ligados" valor={<>{ligados}<span className="text-muted-foreground"> de {flows.length}</span></>} nota={ligados ? "respondendo agora" : "nenhum responde agora"} dica="Só os fluxos ligados respondem a quem escreve." />
+        <Numero rotulo="Conversas guiadas" valor={guiadas.toLocaleString("pt-BR")} nota="desde que foram criados" dica="Quantas vezes um fluxo começou a conversar com alguém." />
+        <Numero rotulo="Mais usado" valor={<span className="line-clamp-1">{campeao ? campeao.name : <Risco />}</span>} nota={campeao ? `${campeao.execution_count.toLocaleString("pt-BR")} ${campeao.execution_count === 1 ? "conversa" : "conversas"}` : "ainda sem conversas"} dica="O fluxo que mais conversou até agora." />
+        <Numero rotulo="Precisam de ajuste" valor={tortos} tom={tortos ? "ambar" : undefined} nota={tortos ? "abra e complete os passos" : "tudo completo"} dica="Fluxos com passo vazio ou feitos antes da versão nova. Eles só voltam a valer depois de completos e ligados de novo." />
+      </Faixa>}
+      <Tile titulo="Começar por um modelo" dica="O modelo abre no editor, desligado. Ajuste os textos e ligue quando estiver pronto.">
+        <div className="grid gap-2 sm:grid-cols-3">{MODELOS.map((t) => <button key={t.name} onClick={() => criar(t.name, t.nodes, t.edges)} className="flex flex-col rounded-xl bg-muted/60 p-3.5 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"><span className="flex gap-1.5">{t.nodes.slice(0, 5).map((n) => { const I = TIPOS[n.type].icon; return <span key={n.key} className="grid size-7 place-items-center rounded-lg bg-card" style={{ color: TIPOS[n.type].color }}><I className="size-3.5" /></span> })}</span><span className="mt-3 text-[13px] font-semibold">{t.name}</span><span className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{t.description}</span></button>)}</div>
+      </Tile>
+      {!flows ? <Carregando altura={120} />
+        : !flows.length ? <section className={cartao}><Vazio icone={Workflow} titulo="Nenhum fluxo criado">Comece por um modelo ou por um desenho em branco.</Vazio></section>
         : (
-          <ul className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+          <ul className={cn(cartao, "divide-y divide-border overflow-hidden")}>
             {flows.map((f) => (
               <li key={f.id} className="flex items-center gap-3 p-4">
                 <Chave ligada={ligado(f)} onChange={() => alternar(f)} rotulo={`Ligar ${f.name}`} />
-                <button onClick={() => setEditing(f)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-semibold">{f.name}</span><span className="text-xs text-muted-foreground">{f.nodes?.length || 0} passos, {f.execution_count} {f.execution_count === 1 ? "conversa" : "conversas"}{ligado(f) ? "" : f.status === "active" ? ". Criado antes da nova versão: ligue de novo para valer" : ". Desligado"}</span></button>
+                <button onClick={() => setEditing(f)} className="min-w-0 flex-1 text-left"><span className="block truncate text-[13px] font-semibold">{f.name}</span><span className="text-xs text-muted-foreground">{f.nodes?.length || 0} passos, {f.execution_count} {f.execution_count === 1 ? "conversa" : "conversas"}{ligado(f) ? "" : f.status === "active" ? ". Criado antes da nova versão: ligue de novo para valer" : ". Desligado"}</span></button>
                 <button onClick={() => setEditing(f)} className={cn(botaoLeve, "hidden sm:inline-flex")}>Editar</button>
                 <button onClick={() => criar(`${f.name} (cópia)`, f.nodes || [], f.edges || [])} aria-label={`Duplicar ${f.name}`} className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted"><Copy className="size-4" /></button>
                 <button onClick={() => excluir(f)} aria-label={`Excluir ${f.name}`} className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="size-4" /></button>

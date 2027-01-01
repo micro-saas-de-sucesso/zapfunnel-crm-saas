@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CalendarDays, Download, Printer, Target } from "lucide-react"
+import { CalendarDays, Download, MessagesSquare, Printer, RefreshCw, Tag, Target } from "lucide-react"
 import { authFetch } from "@/contexts/auth-context"
 import { Foto } from "@/components/crm/foto"
-import { botaoLeve, campo } from "@/components/crm/janela"
 import { JanelaMeta } from "@/components/crm/janela-meta"
-import { Area, Barras, Carregando, Contar, Delta, Falhou, Grade, Linha, Medidor, Numero, Pills, Segmentos, Selo, Tabela, Tile, Vazio } from "@/components/ui/bento"
+import { Area, Barras, Carregando, Contar, Delta, Falhou, Grade, Linha, Medidor, Numero, Pills, Risco, Segmentos, Selo, Tabela, Tile, Vazio } from "@/components/ui/bento"
 import { ETAPAS, etapa } from "@/hooks/use-dash"
 import { baixarCsv, contatoDe, duracao, numero, reais } from "@/lib/formato"
 import { quando } from "@/lib/datas"
@@ -16,7 +15,7 @@ import { lerTema, mudarTema } from "@/lib/tema"
 import { cn } from "@/lib/utils"
 import { EscolherPeriodo, Filtro } from "@/components/crm/filtros"
 import { datasDe, intervalo, PERIODOS, type Periodo } from "@/lib/periodos"
-import { Variacao } from "@/components/crm/paineis"
+import { Barra, botaoIcone, Escolher } from "@/components/crm/topo"
 
 type N = { mensagens: number; recebidas: number; enviadas: number; conversas: number; contatos: number; leads: number; ganhos: number; perdidos: number; valor: number; ticket: number; conversao: number | null; resposta: number | null; respostas: number; rapidas: number | null; ciclo: number | null }
 type Pessoa = { id: string; nome: string; telefone: string | null; wa_id: string; foto: string | null }
@@ -47,13 +46,12 @@ export function Relatorio() {
     setTimeout(() => print(), 350)
   }
   return (
-    <div className="space-y-4">
-      <div className="nao-imprime relative flex flex-wrap items-center gap-2">
+    <div className="space-y-3">
+      <Barra className="nao-imprime" fim={<span className="flex items-center gap-1"><button type="button" onClick={recarregar} disabled={lendo} aria-label="Atualizar os números" title="Atualizar os números" className={botaoIcone}><RefreshCw className={cn("size-4", lendo && "animate-spin")} /></button><button type="button" onClick={imprimir} disabled={!r} aria-label="Imprimir ou salvar em PDF" title="Imprimir ou salvar em PDF" className={botaoIcone}><Printer className="size-4" /></button><button type="button" onClick={() => r && exportar(r)} disabled={!r} aria-label="Baixar a planilha" title="Baixar a planilha" className={botaoIcone}><Download className="size-4" /></button></span>}>
         <Filtro icone={CalendarDays} rotulo="Período" texto={atalho === "livre" ? intervalo(de, ate) : PERIODOS.find((p) => p.id === atalho)!.nome}>{(fechar) => <EscolherPeriodo periodo={atalho} de={de} ate={ate} onMudar={(p, a, b) => { setAtalho(p); setDatas([a, b]); fechar() }} />}</Filtro>
-        {!!r?.etiquetas.length && <select aria-label="Etiqueta" value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)} className={cn(campo, "h-8 w-auto max-w-44 rounded-full border-transparent bg-secondary py-0 font-medium sm:text-[13px]")}><option value="">Todas as etiquetas</option>{r.etiquetas.map((e) => <option key={e}>{e}</option>)}</select>}
-        {(r?.canais.length || 0) > 1 && <select aria-label="Canal" value={canal} onChange={(e) => setCanal(e.target.value)} className={cn(campo, "h-8 w-auto rounded-full border-transparent bg-secondary py-0 font-medium sm:text-[13px]")}><option value="">Todos os canais</option>{r!.canais.map((c) => <option key={c} value={c}>{CANAL[c]}</option>)}</select>}
-        <span className="ml-auto flex gap-2"><button onClick={imprimir} disabled={!r} className={botaoLeve}><Printer className="size-4" /> Imprimir ou PDF</button><button onClick={() => r && exportar(r)} disabled={!r} className={botaoLeve}><Download className="size-4" /> Planilha</button></span>
-      </div>
+        {!!r?.etiquetas.length && <Escolher icone={Tag} rotulo="Etiqueta" valor={etiqueta} onMudar={setEtiqueta} opcoes={[{ id: "", nome: "Todas as etiquetas" }, ...r.etiquetas.map((e) => ({ id: e, nome: e }))]} />}
+        {((r?.canais.length || 0) > 1 || canal) && <Escolher icone={MessagesSquare} rotulo="Canal" valor={canal} onMudar={setCanal} opcoes={[{ id: "", nome: "Todos os canais" }, ...(r?.canais || []).map((c) => ({ id: c, nome: CANAL[c] }))]} />}
+      </Barra>
       <div className="nao-imprime"><Pills rotulo="Assunto" valor={aba} opcoes={ABAS} onChange={setAba} /></div>
       {erro && !lendo ? <Tile>{erro === "falhou" ? <Falhou onTentar={recarregar} /> : <Vazio titulo={erro} />}</Tile> : !r ? <Grade>{[1, 2, 3, 4].map((i) => <Carregando key={i} />)}</Grade> : (
         <div className={cn("space-y-3 transition-opacity", lendo && "opacity-50")} aria-busy={lendo}>
@@ -64,18 +62,18 @@ export function Relatorio() {
     </div>
   )
 }
-const V = ({ r, k }: { r: R; k: "mensagens" | "conversas" | "leads" | "valor" | "contatos" | "recebidas" | "enviadas" | "ganhos" }) => k === "valor" ? (r.antes.valor ? <><Selo tom={r.agora.valor >= r.antes.valor ? "verde" : "ambar"}>{r.agora.valor >= r.antes.valor ? "+" : ""}{Math.round(((r.agora.valor - r.antes.valor) / r.antes.valor) * 100)}%</Selo> contra {reais(r.antes.valor)}</> : <>sem vendas no período anterior</>) : <Variacao agora={r.agora[k]} antes={r.antes[k]} periodo="antes" />
+const V = ({ r, k }: { r: R; k: "mensagens" | "conversas" | "leads" | "valor" | "contatos" | "recebidas" | "enviadas" | "ganhos" }) => <Delta agora={r.agora[k]} antes={r.antes[k]} />
 const PASSO = { dia: "por dia", semana: "por semana", mes: "por mês" }
 
 function Geral({ r }: { r: R }) {
   return (
     <Grade>
-      <Numero rotulo="Mensagens" valor={<Contar valor={r.agora.mensagens} />} nota={<V r={r} k="mensagens" />} serie={r.serie.map((s) => s.in + s.out)} />
-      <Numero rotulo="Conversas ativas" valor={<Contar valor={r.agora.conversas} />} nota={<V r={r} k="conversas" />} />
-      <Numero rotulo="Leads novos" valor={<Contar valor={r.agora.leads} />} nota={<V r={r} k="leads" />} serie={r.serie.map((s) => s.leads)} />
-      <Numero rotulo="Vendas ganhas" tom="verde" valor={<Contar valor={r.agora.valor} formato={reais} />} nota={<V r={r} k="valor" />} serie={r.serie.map((s) => s.valor)} />
-      <Tile titulo="Mensagens" nota={PASSO[r.passo]} className="sm:col-span-2 lg:col-span-3"><Area a={r.serie.map((s) => s.in + s.out)} b={r.serie.map((s) => s.antes)} nomeA="Neste período" nomeB="Período anterior" rodape={<Delta agora={r.agora.mensagens} antes={r.antes.mensagens} />} rotulos={r.serie.map((s) => s.nome)} altura={200} /></Tile>
-      <Tile titulo="Suas mensagens chegaram?"><Recibos r={r} /></Tile>
+      <Numero rotulo="Mensagens" dica="Recebidas e enviadas no período, sem contar os grupos." valor={<Contar valor={r.agora.mensagens} />} delta={<V r={r} k="mensagens" />} serie={r.serie.map((s) => s.in + s.out)} />
+      <Numero rotulo="Conversas ativas" dica="Conversas com pelo menos uma mensagem no período." valor={<Contar valor={r.agora.conversas} />} delta={<V r={r} k="conversas" />} />
+      <Numero rotulo="Leads novos" dica="Leads criados no período, por quem escreveu pela primeira vez ou por você." valor={<Contar valor={r.agora.leads} />} delta={<V r={r} k="leads" />} serie={r.serie.map((s) => s.leads)} />
+      <Numero rotulo="Vendas ganhas" dica="Soma do valor dos leads que foram para Ganho no período." tom="verde" valor={<Contar valor={r.agora.valor} formato={reais} />} delta={<V r={r} k="valor" />} serie={r.serie.map((s) => s.valor)} />
+      <Tile titulo="Mensagens" dica="Cada ponto soma as mensagens daquele momento. A linha pontilhada é o período anterior." nota={PASSO[r.passo]} className="sm:col-span-2 lg:col-span-3"><Area a={r.serie.map((s) => s.in + s.out)} b={r.serie.map((s) => s.antes)} nomeA="Neste período" nomeB="Período anterior" rodape={<Delta agora={r.agora.mensagens} antes={r.antes.mensagens} />} rotulos={r.serie.map((s) => s.nome)} altura={200} /></Tile>
+      <Tile titulo="Suas mensagens chegaram?" dica="O que o WhatsApp confirmou de cada mensagem enviada. Quem desliga a confirmação de leitura não aparece em Lidas."><Recibos r={r} /></Tile>
       <Mapa r={r} className="sm:col-span-2 lg:col-span-2" /><Esperando r={r} className="sm:col-span-2 lg:col-span-2" />
     </Grade>
   )
@@ -105,11 +103,11 @@ function Atendimento({ r }: { r: R }) {
   const a = r.agora, b = r.antes
   return (
     <Grade>
-      <Numero rotulo="Tempo até responder" valor={a.resposta === null ? "Sem dados" : duracao(a.resposta)} nota={b.resposta === null ? "metade das respostas saiu até esse tempo" : `antes era ${duracao(b.resposta)}`} />
-      <Numero rotulo="Respondidas em 5 min" valor={a.rapidas === null ? "Sem dados" : `${a.rapidas}%`} nota={b.rapidas === null ? undefined : `antes: ${b.rapidas}%`} />
-      <Numero rotulo="Recebidas" valor={<Contar valor={a.recebidas} />} nota={<V r={r} k="recebidas" />} />
-      <Numero rotulo="Enviadas" valor={<Contar valor={a.enviadas} />} nota={<V r={r} k="enviadas" />} />
-      <Tile titulo="Recebidas e enviadas" nota={PASSO[r.passo]} className="sm:col-span-2 lg:col-span-2"><Area a={r.serie.map((s) => s.in)} b={r.serie.map((s) => s.out)} nomeA="Recebidas" nomeB="Enviadas" rotulos={r.serie.map((s) => s.nome)} altura={190} /></Tile>
+      <Numero rotulo="Tempo até responder" dica="Da primeira mensagem sem resposta até a sua seguinte. Metade das respostas saiu antes desse tempo." valor={a.resposta === null ? <Risco /> : duracao(a.resposta)} nota={b.resposta === null ? "metade das respostas saiu até esse tempo" : `antes era ${duracao(b.resposta)}`} />
+      <Numero rotulo="Respondidas em 5 min" dica="De cada cem respostas, quantas saíram em até cinco minutos." valor={a.rapidas === null ? <Risco /> : `${a.rapidas}%`} nota={b.rapidas === null ? undefined : `antes: ${b.rapidas}%`} />
+      <Numero rotulo="Recebidas" dica="Mensagens que as pessoas mandaram para você." valor={<Contar valor={a.recebidas} />} delta={<V r={r} k="recebidas" />} />
+      <Numero rotulo="Enviadas" dica="Mensagens que saíram daqui ou do seu celular." valor={<Contar valor={a.enviadas} />} delta={<V r={r} k="enviadas" />} />
+      <Tile titulo="Recebidas e enviadas" dica="As duas linhas lado a lado mostram se você responde no mesmo ritmo em que escrevem." nota={PASSO[r.passo]} className="sm:col-span-2 lg:col-span-2"><Area a={r.serie.map((s) => s.in)} b={r.serie.map((s) => s.out)} nomeA="Recebidas" nomeB="Enviadas" rotulos={r.serie.map((s) => s.nome)} altura={190} /></Tile>
       <Tile titulo="Em quanto tempo você responde" nota={`${numero(a.respostas)} respostas`} className="sm:col-span-2 lg:col-span-2">{a.respostas ? <ul className="space-y-3">{r.espera.map((e) => <li key={e.nome} className="grid grid-cols-[92px_1fr_44px] items-center gap-3 text-[12.5px]"><span className="text-muted-foreground">{e.nome}</span><span className="h-3 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-traco" style={{ width: pct(e.n, a.respostas) }} /></span><span className="text-right font-mono">{pct(e.n, a.respostas)}</span></li>)}</ul> : <Vazio titulo="Nenhuma resposta no período" />}</Tile>
       <Mapa r={r} className="sm:col-span-2 lg:col-span-2" /><Esperando r={r} className="sm:col-span-2 lg:col-span-2" />
       {!!r.tipos.length && <Tile titulo="Arquivos trocados" className="sm:col-span-2 lg:col-span-2"><Segmentos partes={r.tipos.map((t, i) => ({ id: t.nome, nome: t.nome, n: t.n, cor: ETAPAS[(i + 1) % 6].cor }))} /></Tile>}
@@ -121,14 +119,14 @@ function Vendas({ r, onMeta }: { r: R; onMeta: () => void }) {
   const a = r.agora, topo = Math.max(1, r.funil[0]?.n || 0), aberto = r.abertos.reduce((s, x) => s + x.valor, 0)
   return (
     <Grade>
-      <Numero rotulo="Vendas ganhas" tom="verde" valor={<Contar valor={a.valor} formato={reais} />} nota={<V r={r} k="valor" />} serie={r.serie.map((s) => s.valor)} />
-      <Numero rotulo="Negócios ganhos" valor={<Contar valor={a.ganhos} />} nota={`${a.perdidos} ${a.perdidos === 1 ? "perdido" : "perdidos"}${a.conversao === null ? "" : `, conversão de ${a.conversao}%`}`} />
-      <Numero rotulo="Valor médio" valor={a.ganhos ? reais(a.ticket) : "Sem dados"} nota={r.antes.ganhos ? `antes: ${reais(r.antes.ticket)}` : "por venda ganha"} />
-      <Numero rotulo="Tempo até fechar" valor={a.ciclo === null ? "Sem dados" : a.ciclo < 1 ? "no mesmo dia" : `${String(a.ciclo).replace(".", ",")} dias`} nota="do lead criado à venda" />
+      <Numero rotulo="Vendas ganhas" dica="Soma do valor dos leads que foram para Ganho no período." tom="verde" valor={<Contar valor={a.valor} formato={reais} />} delta={<V r={r} k="valor" />} serie={r.serie.map((s) => s.valor)} />
+      <Numero rotulo="Negócios ganhos" dica="Quantos leads foram para Ganho no período." valor={<Contar valor={a.ganhos} />} nota={`${a.perdidos} ${a.perdidos === 1 ? "perdido" : "perdidos"}${a.conversao === null ? "" : `, conversão de ${a.conversao}%`}`} />
+      <Numero rotulo="Valor médio" dica="Vendas ganhas divididas pela quantidade de negócios ganhos." valor={a.ganhos ? reais(a.ticket) : <Risco />} nota={r.antes.ganhos ? `antes: ${reais(r.antes.ticket)}` : "por venda ganha"} />
+      <Numero rotulo="Tempo até fechar" dica="Do dia em que o lead foi criado até ir para Ganho." valor={a.ciclo === null ? <Risco /> : a.ciclo < 1 ? "no mesmo dia" : `${String(a.ciclo).replace(".", ",")} dias`} nota="do lead criado à venda" />
       <Tile titulo="Vendas ganhas" nota={PASSO[r.passo]} className="sm:col-span-2 lg:col-span-3"><Barras rotulo="valor ganho" unidade="reais" dados={r.serie.map((s) => ({ nome: s.nome, n: Math.round(s.valor / 100) }))} altura={180} /></Tile>
       <Tile titulo="Meta deste mês" acao={<button onClick={onMeta} className="nao-imprime rounded-full border border-border px-2.5 py-1 text-[11.5px] hover:bg-muted">{r.meta.alvo ? "Mudar" : "Criar"}</button>}>{r.meta.alvo ? <Medidor pct={(r.meta.feito / r.meta.alvo) * 100}><p className="mt-3 font-mono text-[28px] font-semibold leading-none">{pct(r.meta.feito, r.meta.alvo)}</p><p className="mt-2 text-[12px] text-muted-foreground">{reais(r.meta.feito)} de {reais(r.meta.alvo)}</p></Medidor> : <Vazio icone={Target} titulo="Sem meta">Defina quanto quer vender por mês.</Vazio>}</Tile>
-      <Tile titulo="Caminho dos leads" nota="dos leads criados no período, quantos chegaram a cada etapa" className="sm:col-span-2 lg:col-span-2"><ul className="space-y-3">{r.funil.map((f, i) => <li key={f.id} className="text-[12.5px]"><p className="mb-1 flex justify-between"><span>{etapa(f.id).nome}</span><span className="font-mono text-muted-foreground">{f.n}{i > 0 && <span className="ml-2 text-foreground">{pct(f.n, r.funil[i - 1].n)} da anterior</span>}</span></p><span className="block h-5 rounded-lg" style={{ width: `${Math.max(2, (f.n / topo) * 100)}%`, background: etapa(f.id).cor }} /></li>)}</ul></Tile>
-      <Tile titulo="Em aberto agora" nota={reais(aberto)} className="sm:col-span-2 lg:col-span-2"><Segmentos colunas={1} partes={r.abertos.map((x) => ({ id: x.id, nome: `${etapa(x.id).nome}, ${x.n} ${x.n === 1 ? "lead" : "leads"}`, n: x.valor, cor: etapa(x.id).cor, href: `/funil?stage=${x.id}` }))} formato={reais} /></Tile>
+      <Tile titulo="Caminho dos leads" dica="A porcentagem é sobre o total de leads criados no período." nota="dos leads criados no período, quantos chegaram a cada etapa" className="sm:col-span-2 lg:col-span-2"><ul className="space-y-3">{r.funil.map((f, i) => <li key={f.id} className="text-[12.5px]"><p className="mb-1 flex justify-between"><span>{etapa(f.id).nome}</span><span className="font-mono text-muted-foreground">{f.n}{i > 0 && <span className="ml-2 text-foreground">{pct(f.n, r.funil[i - 1].n)} da anterior</span>}</span></p><span className="block h-5 rounded-lg" style={{ width: `${Math.max(2, (f.n / topo) * 100)}%`, background: etapa(f.id).cor }} /></li>)}</ul></Tile>
+      <Tile titulo="Em aberto agora" dica="Não depende do período: é a situação do funil neste momento." nota={reais(aberto)} className="sm:col-span-2 lg:col-span-2"><Segmentos colunas={1} partes={r.abertos.map((x) => ({ id: x.id, nome: `${etapa(x.id).nome}, ${x.n} ${x.n === 1 ? "lead" : "leads"}`, n: x.valor, cor: etapa(x.id).cor, href: `/funil?stage=${x.id}` }))} formato={reais} /></Tile>
       <Tile titulo="Leads parados" nota="sem mudança há mais de uma semana" acao={<Selo tom={r.parados.n ? "ambar" : "verde"}>{r.parados.n}</Selo>} className="sm:col-span-2 lg:col-span-4">{!r.parados.itens.length ? <Vazio titulo="Nenhum lead parado" /> : <Tabela colunas={["Lead", "Etapa", "Valor", "Última mudança", null]}>{r.parados.itens.map((l) => <tr key={l.id}><td className="font-medium">{l.nome}</td><td><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ background: etapa(l.etapa).cor }} />{etapa(l.etapa).nome}</span></td><td className="font-mono">{l.valor ? reais(l.valor) : "sem valor"}</td><td className="text-muted-foreground">{quando(l.desde)}</td><td className="text-right">{l.contato && <Link href={`/inbox?contato=${l.contato}`} className="text-elo hover:underline">Conversar</Link>}</td></tr>)}</Tabela>}</Tile>
     </Grade>
   )
@@ -136,9 +134,9 @@ function Vendas({ r, onMeta }: { r: R; onMeta: () => void }) {
 function Contatos({ r }: { r: R }) {
   return (
     <Grade>
-      <Numero rotulo="Contatos novos" valor={<Contar valor={r.agora.contatos} />} nota={<V r={r} k="contatos" />} className="sm:col-span-1 lg:col-span-2" /><Numero rotulo="Conversas ativas" valor={<Contar valor={r.agora.conversas} />} nota={<V r={r} k="conversas" />} className="sm:col-span-1 lg:col-span-2" />
-      <Tile titulo="Quem mais conversa" className="sm:col-span-2 lg:col-span-4"><Tabela colunas={["Pessoa", "Recebidas", "Enviadas", "Comprou no período", null]} vazio="Nenhuma conversa no período">{r.maiores.map((p) => <tr key={p.id}><td><span className="flex items-center gap-2.5"><Foto id={p.id} nome={p.nome} url={p.foto} tamanho={32} /><span className="min-w-0"><span className="block truncate font-medium">{p.nome}</span><span className="block font-mono text-[11px] text-muted-foreground">{contatoDe({ phone: p.telefone, wa_id: p.wa_id })}</span></span></span></td><td className="font-mono">{numero(p.in)}</td><td className="font-mono">{numero(p.out)}</td><td className="font-mono">{p.valor ? reais(p.valor) : "nada"}</td><td className="text-right"><Link href={`/inbox?contato=${p.id}`} className="text-elo hover:underline">Abrir</Link></td></tr>)}</Tabela></Tile>
-      <Tile titulo="Por etiqueta" className="sm:col-span-2 lg:col-span-4"><Tabela colunas={["Etiqueta", "Contatos", "Mensagens", "Vendas no período"]} vazio="Nenhum contato com etiqueta">{r.porEtiqueta.map((e) => <tr key={e.nome}><td className="font-medium">{e.nome}</td><td className="font-mono">{numero(e.contatos)}</td><td className="font-mono">{numero(e.mensagens)}</td><td className="font-mono">{reais(e.valor)}</td></tr>)}</Tabela></Tile>
+      <Numero rotulo="Contatos novos" dica="Contatos que entraram na conta no período." valor={<Contar valor={r.agora.contatos} />} delta={<V r={r} k="contatos" />} className="sm:col-span-1 lg:col-span-2" /><Numero rotulo="Conversas ativas" dica="Conversas com pelo menos uma mensagem no período." valor={<Contar valor={r.agora.conversas} />} delta={<V r={r} k="conversas" />} className="sm:col-span-1 lg:col-span-2" />
+      <Tile titulo="Quem mais conversa" dica="Ordenado pela soma de mensagens no período." className="sm:col-span-2 lg:col-span-4"><Tabela colunas={["Pessoa", "Recebidas", "Enviadas", "Comprou no período", null]} vazio="Nenhuma conversa no período">{r.maiores.map((p) => <tr key={p.id}><td><span className="flex items-center gap-2.5"><Foto id={p.id} nome={p.nome} url={p.foto} tamanho={32} /><span className="min-w-0"><span className="block truncate font-medium">{p.nome}</span><span className="block font-mono text-[11px] text-muted-foreground">{contatoDe({ phone: p.telefone, wa_id: p.wa_id })}</span></span></span></td><td className="font-mono">{numero(p.in)}</td><td className="font-mono">{numero(p.out)}</td><td className="font-mono">{p.valor ? reais(p.valor) : "nada"}</td><td className="text-right"><Link href={`/inbox?contato=${p.id}`} className="text-elo hover:underline">Abrir</Link></td></tr>)}</Tabela></Tile>
+      <Tile titulo="Por etiqueta" dica="Quem tem duas etiquetas conta nas duas." className="sm:col-span-2 lg:col-span-4"><Tabela colunas={["Etiqueta", "Contatos", "Mensagens", "Vendas no período"]} vazio="Nenhum contato com etiqueta">{r.porEtiqueta.map((e) => <tr key={e.nome}><td className="font-medium">{e.nome}</td><td className="font-mono">{numero(e.contatos)}</td><td className="font-mono">{numero(e.mensagens)}</td><td className="font-mono">{reais(e.valor)}</td></tr>)}</Tabela></Tile>
     </Grade>
   )
 }

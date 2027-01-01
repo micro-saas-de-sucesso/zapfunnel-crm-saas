@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from "react"
 import { Copy, ExternalLink, Plus, RefreshCw, Search, Settings2, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { authFetch } from "@/contexts/auth-context"
-import { Falhou, Girando, Pills, Selo, Vazio } from "@/components/ui/bento"
+import { cartao, Falhou, Girando, Numero, Pills, Risco, Selo, Vazio } from "@/components/ui/bento"
 import { CODIGO_PLANILHA, EVENTOS, GRUPOS, servico, SERVICOS, type Grupo, type Ligada, type Servico } from "@/lib/integracoes/catalogo"
 import { quando } from "@/lib/datas"
 import { cn } from "@/lib/utils"
 import { Chave } from "./chave"
+import { Faixa, FaixaVazia } from "./topo"
 import { botao, botaoLeve, campo, Janela, Rotulo } from "./janela"
 import { mandarJson } from "./janelas-conversa"
 
@@ -16,7 +17,7 @@ type Destino = { id: string; nome: string }
 const copiar = (t: string) => navigator.clipboard?.writeText(t).then(() => toast.success("Copiado."))
 export const Placa = ({ s, tamanho = 44 }: { s: Servico; tamanho?: number }) => <span aria-hidden className="grid shrink-0 place-items-center rounded-2xl font-semibold text-white" style={{ background: s.cor, width: tamanho, height: tamanho, fontSize: tamanho * 0.42 }}>{s.nome[0].toUpperCase()}</span>
 
-export function Ligacoes() {
+export function Ligacoes({ chaves, enderecos }: { chaves: { n: number; limite: number }; enderecos: { n: number; limite: number; ligados: number } }) {
   const [ligadas, setLigadas] = useState<Ligada[] | null>(null), [erro, setErro] = useState(false), [grupo, setGrupo] = useState<Grupo | "todas" | "ligadas">("todas"), [busca, setBusca] = useState("")
   const [novo, setNovo] = useState<Servico | null>(null), [abrir, setAbrir] = useState<{ l: Ligada; destinos?: Destino[] } | null>(null)
   const ler = useCallback(async () => { setErro(false); const r = await authFetch("/api/integracoes").catch(() => null); if (r?.ok) setLigadas((await r.json()).ligadas); else setErro(true) }, [])
@@ -24,19 +25,26 @@ export function Ligacoes() {
   if (erro) return <Falhou onTentar={ler} />
   const de = (id: string) => (ligadas || []).filter((l) => l.servico === id), b = busca.trim().toLowerCase()
   const lista = SERVICOS.filter((s) => (grupo === "todas" || (grupo === "ligadas" ? de(s.id).length : s.grupo === grupo)) && (!b || `${s.nome} ${s.resumo}`.toLowerCase().includes(b)))
+  const comErro = (ligadas || []).filter((l) => l.ativa && l.ultimo?.ok === false), ultima = (ligadas || []).filter((l) => l.ultimo?.ok).sort((x, y) => y.ultimo!.em.localeCompare(x.ultimo!.em))[0], teto = (n: number, l: number) => <>{n}{l > 0 && <span className="text-muted-foreground"> de {l}</span>}</>
   return (
-    <section aria-label="Ferramentas" className="space-y-6">
+    <section aria-label="Ferramentas" className="space-y-4">
+      {!ligadas ? <FaixaVazia /> : <Faixa>
+        <Numero rotulo="Ferramentas ligadas" valor={ligadas.filter((l) => l.ativa).length} nota={`${SERVICOS.length} disponíveis`} dica="Canais, quadros de tarefas, avisos e planilhas que recebem os eventos da conta." />
+        <Numero rotulo="Com problema" valor={comErro.length} tom={comErro.length ? "ambar" : undefined} nota={comErro.length ? comErro.map((l) => servico(l.servico)?.nome).join(", ") : "tudo entregando"} dica="Ferramentas que recusaram o último envio. Abra a ferramenta para ver o motivo." />
+        <Numero rotulo="Última entrega" valor={ultima ? quando(ultima.ultimo!.em) : <Risco texto="Nenhuma entrega" />} nota={ultima ? servico(ultima.servico)?.nome : "nada enviado ainda"} dica="A entrega mais recente que deu certo em uma das ferramentas." />
+        <Numero rotulo="Chaves e webhooks" valor={<>{teto(chaves.n, chaves.limite)} <span className="text-muted-foreground">e</span> {teto(enderecos.n, enderecos.limite)}</>} nota={chaves.limite === 0 && enderecos.limite === 0 ? "não incluídos no seu plano" : `${enderecos.ligados} ${enderecos.ligados === 1 ? "endereço ligado" : "endereços ligados"}`} dica="Chaves de API e endereços criados, para quem programa. Ficam no fim desta tela." />
+      </Faixa>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Pills rotulo="Tipo de ferramenta" valor={grupo} onChange={setGrupo} opcoes={[{ id: "todas", nome: "Todas" }, { id: "ligadas", nome: "Ligadas", n: ligadas?.length || 0 }, { id: "canais", nome: "Canais" }, { id: "tarefas", nome: "Kanban e tarefas" }, { id: "avisos", nome: "Avisos" }, { id: "vendas", nome: "Vendas" }, { id: "planilha", nome: "Planilha" }] as const} />
         <label className="relative w-full sm:w-60"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><input type="search" aria-label="Procurar ferramenta" placeholder="Procurar" value={busca} onChange={(e) => setBusca(e.target.value)} className={cn(campo, "rounded-full pl-9")} /></label>
       </div>
       {!lista.length && <Vazio titulo={grupo === "ligadas" ? "Nada ligado ainda" : "Nenhuma ferramenta com esse nome"} />}
       {(Object.keys(GRUPOS) as Grupo[]).map((g) => { const itens = lista.filter((s) => s.grupo === g); return !!itens.length && (
-        <div key={g}><h2 className="text-[15px] font-semibold tracking-tight">{GRUPOS[g].nome}</h2><p className="mb-3 text-[12.5px] text-muted-foreground">{GRUPOS[g].nota}</p>
+        <div key={g}><h2 className="text-[13px] font-semibold">{GRUPOS[g].nome}</h2><p className="mb-2.5 mt-0.5 text-[12px] text-muted-foreground">{GRUPOS[g].nota}</p>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{itens.map((s) => (
-            <li key={s.id} className="flex flex-col rounded-2xl border border-border bg-card p-4">
-              <div className="flex items-start gap-3"><Placa s={s} /><div className="min-w-0 flex-1"><p className="text-[14px] font-semibold">{s.nome}</p><p className="text-[12.5px] leading-snug text-muted-foreground">{s.resumo}</p></div></div>
-              {de(s.id).map((l) => <button key={l.id} onClick={() => setAbrir({ l })} className="mt-3 flex items-center gap-2.5 rounded-2xl bg-muted/50 px-3 py-2.5 text-left hover:bg-muted"><span className={cn("size-2 shrink-0 rounded-full", !l.ativa ? "bg-muted-foreground" : l.ultimo?.ok === false ? "bg-destructive" : "bg-primary")} /><span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{l.conta}</span><span className="block truncate text-[11.5px] text-muted-foreground">{s.destino && !l.destino ? `falta escolher: ${s.destino.toLowerCase()}` : l.destino?.nome || (l.ativa ? "ligada" : "pausada")}</span></span><Settings2 className="size-4 text-muted-foreground" /></button>)}
+            <li key={s.id} className={cn(cartao, "flex flex-col p-4")}>
+              <div className="flex items-start gap-3"><Placa s={s} /><div className="min-w-0 flex-1"><p className="text-[13px] font-semibold">{s.nome}</p><p className="text-[12px] leading-snug text-muted-foreground">{s.resumo}</p></div></div>
+              {de(s.id).map((l) => <button key={l.id} onClick={() => setAbrir({ l })} className="mt-3 flex items-center gap-2.5 rounded-xl bg-muted/60 px-3 py-2.5 text-left hover:bg-muted"><span className={cn("size-2 shrink-0 rounded-full", !l.ativa ? "bg-muted-foreground" : l.ultimo?.ok === false ? "bg-destructive" : "bg-primary")} /><span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{l.conta}</span><span className="block truncate text-[11.5px] text-muted-foreground">{s.destino && !l.destino ? `falta escolher: ${s.destino.toLowerCase()}` : l.destino?.nome || (l.ativa ? "ligada" : "pausada")}</span></span><Settings2 className="size-4 text-muted-foreground" /></button>)}
               {!(s.grupo === "canais" && de(s.id).length) && <button disabled={!ligadas} onClick={() => setNovo(s)} className={cn(de(s.id).length ? "mt-3 inline-flex items-center gap-1.5 self-start text-[12.5px] text-muted-foreground hover:text-foreground" : `${botaoLeve} mt-auto translate-y-0 self-start`)} style={de(s.id).length ? undefined : { marginTop: 16 }}><Plus className="size-4" /> {de(s.id).length ? "Ligar outra conta" : "Conectar"}</button>}
             </li>))}</ul></div>) })}
       {novo && <Conectar s={novo} onClose={() => setNovo(null)} onLigou={(l, destinos) => { setNovo(null); ler(); if (l.endereco || servico(l.servico)?.destino) setAbrir({ l, destinos }); else toast.success(`${novo.nome} conectado.`) }} />}

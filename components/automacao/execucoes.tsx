@@ -38,7 +38,7 @@ export function Execucoes({ automacao, nomes, onEscolher, onAbrir }: { automacao
     if (r?.ok) { setL((k) => k?.filter((y) => y.id !== x.id) || k); ler() } else toast.error("Não foi possível.")
   }
   return (
-    <div className={cn("flex min-h-0 flex-col", automacao ? "absolute inset-x-0 top-0 z-10 h-56 w-full border-b border-border bg-card md:static md:h-auto md:w-72 md:shrink-0 md:border-b-0 md:border-r" : "rounded-2xl border border-border bg-card")}>
+    <div className={cn("flex min-h-0 flex-col", automacao ? "absolute inset-x-0 top-0 z-10 h-56 w-full border-b border-border bg-card md:static md:h-auto md:w-72 md:shrink-0 md:border-b-0 md:border-r" : "rounded-2xl border border-border bg-card shadow-[var(--sombra)]")}>
       <div role="group" aria-label="Filtrar execuções" className="flex gap-1 overflow-x-auto p-3 pb-2 [scrollbar-width:none]">{FILTROS.map(([id, n]) => <button key={id} type="button" aria-pressed={f === id} onClick={() => setF(id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[12px]", f === id ? "bg-muted font-medium" : "text-muted-foreground")}>{n}</button>)}</div>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
         {!l ? <div className="grid h-20 place-items-center"><Girando /></div> : !l.length ? <p className="p-6 text-center text-[13px] text-muted-foreground">Nenhuma execução aqui ainda.</p> : l.map((x) => { const [I, n, cor] = S[x.status] || S.failed; return (
