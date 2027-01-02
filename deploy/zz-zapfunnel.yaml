@@ -1,0 +1,25 @@
+# zapfunnel (contêiner zapfunnel, /opt/zapfunnel).
+http:
+  middlewares:
+    zapfunnel-ritmo:
+      rateLimit: { average: 40, period: 1s, burst: 150 }
+  routers:
+    https-zapfunnel:
+      rule: "Host(`zapfunnel.77-216-203-35.sslip.io`)"
+      service: zapfunnel
+      entryPoints: [https]
+      priority: 100
+      middlewares: [compressao-estevam@file, zapfunnel-ritmo]
+      tls: { certResolver: letsencrypt }
+    http-zapfunnel:
+      rule: "Host(`zapfunnel.77-216-203-35.sslip.io`)"
+      service: zapfunnel
+      entryPoints: [http]
+      priority: 100
+      middlewares: [redirect-to-https@file]
+  services:
+    zapfunnel:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://zapfunnel:3000/"

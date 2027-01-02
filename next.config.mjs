@@ -29,6 +29,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  output: 'standalone',
   poweredByHeader: false,
   // a caixa isolada do JavaScript das automações carrega como pacote comum
   serverExternalPackages: ["quickjs-emscripten-core", "@jitl/quickjs-singlefile-cjs-release-sync"],

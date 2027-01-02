@@ -1,4 +1,3 @@
-import { Analytics } from '@vercel/analytics/next'
 import ChatwootLoader from './ChatwootLoader'
 import { CookieConsent } from "@/components/cookie-consent";
 import type { Metadata, Viewport } from 'next'
@@ -52,7 +51,6 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-background text-foreground"><Abertura /><a className="pular" href="#conteudo">Pular para o conteúdo</a>
         <AuthProvider><Moldura>{children}</Moldura><ChatwootLoader /></AuthProvider>
         <Avisador />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
         <CookieConsent />
       </body>
     </html>

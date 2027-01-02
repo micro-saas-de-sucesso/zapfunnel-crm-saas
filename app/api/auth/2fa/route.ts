@@ -5,7 +5,7 @@ import { rateLimit } from "@/lib/rate-limit"
 
 export const dynamic = "force-dynamic"
 
-const GATEWAY = process.env.NEXT_PUBLIC_TFA_GATEWAY || "https://secsaas-gateway.vercel.app"
+const GATEWAY = process.env.NEXT_PUBLIC_TFA_GATEWAY || "https://dois-fatores.77-216-203-35.sslip.io"
 const pedir = async (rota: string, corpo: unknown) => {
   try { return await (await fetch(`${GATEWAY}/api/${rota}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(10000) })).json() } catch { return null }
 }
